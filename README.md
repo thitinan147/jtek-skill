@@ -2,7 +2,7 @@
 
 A lean coding-execution skill for AI agents — take a brief, verify for real, report back in 5 lines. (`v0.1.0`)
 
-**jt** is a single Agent Skill ([`skills/jt/SKILL.md`](skills/jt/SKILL.md)) that follows the open `SKILL.md` standard. Give an agent a coding brief; it does the work on a work branch, checks the result against the real running program (locally or in dev), and reports back in 5 lines. The human-side orchestrator plans before (and hands over the brief), and handles review, PR/MR and merge after — `jt` owns only the execution step in between.
+**jt** is an Agent Skill ([`skills/jt/SKILL.md`](skills/jt/SKILL.md)) that follows the open `SKILL.md` standard. A second, optional skill, [`jt-orchestrator-flow`](skills/jt-orchestrator-flow/SKILL.md), records the flow around it (plan, brief, review, draft MR, board, feedback) as it was actually used. Give an agent a coding brief; it does the work on a work branch, checks the result against the real running program (locally or in dev), and reports back in 5 lines. The human-side orchestrator plans before (and hands over the brief), and handles review, PR/MR and merge after — `jt` owns only the execution step in between.
 
 ## Why
 
@@ -49,6 +49,10 @@ flowchart TD
 4. **Verify for real:** merge `origin/main` once, the first time you reach this step (commit your work first, then fetch; not again on retry rounds; on a non-trivial conflict run `git merge --abort` and stop), then run all checks and observe real output locally/in dev (call the API, open the page, or run the program — "tests pass" alone does not count). On failure, find the root cause and return to step 3; stop after 3 red rounds or 2 identical failures in a row.
 5. **Read your own diff:** verify it hits the goal, stays inside the brief, and genuinely tests the behavior; if not, return to step 3 (counts as a red round).
 6. **Commit on the work branch** and send the 5-line report. If stopped at any step, abort any in-progress merge first, commit WIP on the work branch (never delete or reset), and send the same 5-line report with the blocker.
+
+## The flow around jt (`jt-orchestrator-flow`)
+
+[`skills/jt-orchestrator-flow/SKILL.md`](skills/jt-orchestrator-flow/SKILL.md) is for the **orchestrator** (the person or bot that hands briefs to `jt`). It records, in one place, the coding flow that was really used on a multi-card epic: local coding agents on the orchestrator's box, one worktree per card per repo with branches chained from the previous card, `jt` as the writer's rulebook, one cross-vendor read-only review, a draft MR with a `## Verified` section, board updates, the owner's merge, and a feedback log. It includes the real brief template, the real reviewer prompts and run scripts, the model/effort and vendor rules, and a list of what was not captured. Client names, hosts, repos, card numbers and people are replaced with placeholders such as `<gitlab-host>`, `<be-repo>`, `<CARD>`. Install it the same way as `jt` (symlink `skills/jt-orchestrator-flow`); `jt` itself does not depend on it.
 
 ## Install
 
@@ -108,6 +112,7 @@ Work on branch feat/login-rate-limit.
 ```text
 .
 ├── skills/jt/SKILL.md   # The jt Agent Skill (~40 lines)
+├── skills/jt-orchestrator-flow/SKILL.md   # The flow around jt: plan, brief, review, draft MR, board, feedback
 ├── README.md            # This guide
 └── LICENSE              # MIT license
 ```
