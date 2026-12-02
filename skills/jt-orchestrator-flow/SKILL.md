@@ -120,7 +120,7 @@ flowchart TD
 Files, all under `<reviews>/`:
 
 - `<epic>-queue.md` — the queue. Header lines: the board and epic, the sprint, and the night's rules. The rules the owner confirmed: **"end at a draft MR, no merge; if stuck, take the most reversible option and note it in the MR; a card that waits for an earlier card branches from it."** Then one table per group with the columns: order · card · title · side (BE/FE/both, with subtask numbers) · size (S/M/L — a bot-made label, cards have no estimate) · dependency · blocked on data/decision? QA and automation subtasks are excluded; the dev lane does only the BE/FE coding subtasks. Open decisions are listed as "Note A, B…" with the reversible default chosen.
-- `<epic>-queue-claims.md` — one line per event, so two runs never work the same card: `HH:MM executor: CLAIM <CARD> <BE|FE> (wt-<card>-<side> from jtek/<PREV>-<side>, <cli> <model>-<effort>) ev:<window>`. Check it before starting a card.
+- `<epic>-queue-claims.md` — one line per event, so two runs never work the same card: `HH:MM executor: CLAIM <CARD> <BE|FE> (wt-<card>-<side> from jtek/<PREV-CARD>-<side>, <cli> <model>-<effort>) ev:<window>`. Check it before starting a card.
 - `<card>/card.md` — the card text copied verbatim (what/why, "waits for", AC with the source card of each AC group).
 - `<card>/api-contract.md` — **one shared contract for BE and FE**, pasted verbatim into both briefs. It kept both sides' field names aligned with no back-and-forth.
 - `<card>/run-be.sh`, `run-fe.sh` — the run scripts (section 6).
