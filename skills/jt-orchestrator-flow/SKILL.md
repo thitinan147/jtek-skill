@@ -11,11 +11,11 @@ This file records, in one place, the coding flow that was **actually used** on a
 
 ## 0. Where this came from, and what is not captured
 
-Every block below was copied from files on the bot's box and then stripped of client data. Sources:
+Every block below was copied from files on the bot's box (or from its shell history) and then stripped of client data, except the few interactive commands marked `[NOT CAPTURED]`. Sources:
 
 | Section | Source (real files on the box) |
 | --- | --- |
-| Queue, claims, ordering | `<reviews>/ev-queue.md`, `<reviews>/ev-queue-claims.md` |
+| Queue, claims, ordering | `<reviews>/<epic>-queue.md`, `<reviews>/<epic>-queue-claims.md` |
 | Brief template | `<reviews>/<card>/brief-be.md`, `brief-fe.md` |
 | Run scripts, steer scripts | `<reviews>/<card>/run-be.sh`, `run-fe.sh`, `<reviews>/steer-agy.sh`, `steer-claude.sh` |
 | Reviewer prompts | `<reviews>/review-grok.sh`, `review-claude.sh`, `review-agy.sh` |
@@ -23,7 +23,7 @@ Every block below was copied from files on the bot's box and then stripped of cl
 | Writer report | `<reviews>/<card>/report-be.md` |
 | Model / effort / flags | card-to-pr skill (`SKILL.md`, `references/local-agent.md`, `references/model-effort.md`) |
 | Lessons, board after merge, feedback method | `jt-feedback/log.md`, `jt-feedback/grokbot-skill-feedback.md` |
-| Worktrees and branches | `git worktree list`, `git reflog` of the card branches |
+| Worktrees, branches, how scripts were invoked | `git worktree list`, `git reflog` of the card branches, the bot's shell history |
 
 **Placeholders.** Client hosts, GitLab group/project paths, board product/epic/card numbers, people, emails and domain details are replaced:
 
@@ -40,9 +40,10 @@ Every block below was copied from files on the bot's box and then stripped of cl
 
 **Not captured in any file on the box** (marked `[NOT CAPTURED]` where it appears — confirm before relying on it):
 
-1. The exact `git worktree add`, `git push`, `glab mr create` and `tmux` invocations. They were typed interactively. The forms below are the closest real ones (the branch reflog says `branch: Created from <previous branch>`; `glab mr create` flags were checked against `glab mr create --help`).
-2. The name of the tag put on a card when it moves to In progress.
-3. Worktree cleanup after merge: no worktree of a merged card has been removed yet.
+1. The exact `git worktree add`, `git push`, `glab mr create` and `tmux new-window` invocations (run through the bot's own shell tool, not saved). The forms below are the closest real ones: the branch reflog says `branch: Created from <previous branch>`, and the `glab mr create` flags were checked against `glab mr create --help`.
+2. The exact `git log` command used for the post-merge comparison (the method is in the feedback log; the command form is the obvious one).
+3. The name of the tag put on a card when it moves to In progress.
+4. Worktree cleanup after merge: no worktree of a merged card has been removed yet.
 
 ## 1. Rules that apply to every step
 
@@ -104,7 +105,7 @@ flowchart TD
 ```
 
 1. **Plan** with the owner → queue file, shared contract, claims log.
-2. **Brief** → one brief file per card per side, starting with the jt instruction.
+2. **Brief** → one brief file per card per side, containing the jt instruction.
 3. **Worktree** per card per repo, branch chained from the previous card.
 4. **Writer** runs in a tmux window in that worktree and **stops at a commit**.
 5. **Review**: exactly one cross-vendor, read-only review of the full diff.
@@ -118,8 +119,8 @@ flowchart TD
 
 Files, all under `<reviews>/`:
 
-- `ev-queue.md` — the queue. Header lines: the board and epic, the sprint, and the night's rules. The rules the owner confirmed: **"end at a draft MR, no merge; if stuck, take the most reversible option and note it in the MR; a card that waits for an earlier card branches from it."** Then one table per group with the columns: order · card · title · side (BE/FE/both, with subtask numbers) · size (S/M/L — a bot-made label, cards have no estimate) · dependency · blocked on data/decision? QA and automation subtasks are excluded; the dev lane does only the BE/FE coding subtasks. Open decisions are listed as "Note A, B…" with the reversible default chosen.
-- `ev-queue-claims.md` — one line per event, so two runs never work the same card: `HH:MM executor: CLAIM <CARD> <BE|FE> (wt-<card>-<side> from jtek/<PREV>-<side>, <cli> <model>-<effort>) ev:<window>`. Check it before starting a card.
+- `<epic>-queue.md` — the queue. Header lines: the board and epic, the sprint, and the night's rules. The rules the owner confirmed: **"end at a draft MR, no merge; if stuck, take the most reversible option and note it in the MR; a card that waits for an earlier card branches from it."** Then one table per group with the columns: order · card · title · side (BE/FE/both, with subtask numbers) · size (S/M/L — a bot-made label, cards have no estimate) · dependency · blocked on data/decision? QA and automation subtasks are excluded; the dev lane does only the BE/FE coding subtasks. Open decisions are listed as "Note A, B…" with the reversible default chosen.
+- `<epic>-queue-claims.md` — one line per event, so two runs never work the same card: `HH:MM executor: CLAIM <CARD> <BE|FE> (wt-<card>-<side> from jtek/<PREV>-<side>, <cli> <model>-<effort>) ev:<window>`. Check it before starting a card.
 - `<card>/card.md` — the card text copied verbatim (what/why, "waits for", AC with the source card of each AC group).
 - `<card>/api-contract.md` — **one shared contract for BE and FE**, pasted verbatim into both briefs. It kept both sides' field names aligned with no back-and-forth.
 - `<card>/run-be.sh`, `run-fe.sh` — the run scripts (section 6).
@@ -130,7 +131,7 @@ Before starting any card: `git fetch origin` in the main clone first — the loc
 
 One file per card per side, `<reviews>/<card>/brief-be.md` (and `brief-fe.md`). **This is the real wording** of the last backend brief, with client facts replaced. Where the original had client specifics, they were removed and the structure kept.
 
-The writer reads `jt` itself (`~/.claude/skills/jt/SKILL.md`; the repo's `skills/jt` symlinked into each harness, see the README). The brief only has to say "follow it" and override what differs.
+The writer reads `jt` itself. On the box the skill is symlinked as `~/.claude/skills/jt/SKILL.md`, which `claude`, `cursor-agent` and `grok` all read; `agy` reads its own link (`~/.gemini/config/skills/jt`) — see the README's install table. The brief only has to say "follow it" and override what differs.
 
 ```markdown
 # Brief <CARD> BE (<be-repo>, subtask <SUBTASK-BE>) — writer: <CLI + model + effort> (Fast off). Why: <one line: why this model/effort for this card>.
@@ -205,7 +206,7 @@ An AC cannot pass -> pick the most reversible option and note it. Never: read .e
   ```
 
   For the first card of a chain, start from `origin/main` instead of the previous branch.
-- **tmux**: one session for all agents, named `ev`. Killing the last pane of a session ends the session, so keep one session. Windows are named by role: `w<card><side>` = writer (`w<card>fe`), `r<card><side>` = reviewer (`r<card>be`), `f<card><side>` = fix round (`f<card>fe`). Pane `ev:0.0` was used for a writer too. Another session (`jt-live`) existed and was left untouched. Start a window with its script, for example `tmux new-window -t ev -n w<card>be '<reviews>/<card>/run-be.sh'` `[NOT CAPTURED — window names are from the claims log; the invocation is the obvious form]`.
+- **tmux**: one session for all agents, named `ev` (the epic's short name — any single name works). Killing the last pane of a session ends the session, so keep one session. Windows are named by role: `w<card><side>` = writer (`w<card>fe`), `r<card><side>` = reviewer (`r<card>be`), `f<card><side>` = fix round (`f<card>fe`). Pane `ev:0.0` was used for a writer too. Another session (`jt-live`) existed and was left untouched. The run, review and steer scripts were started by typing the script path in a pane (shell history); how the windows were created is `[NOT CAPTURED]`, the names are from the claims log.
 - **Ports and containers**: each card uses its own Docker container names and ports (never the shared dev ports) and removes them at the end.
 - **Evidence** goes under `<main-clone>/.git/worktrees/wt-<card>-<side>/jtek-evidence/` — inside `.git`, so it never lands in a commit. It is for use during the work only and is deleted after merge.
 - **Never launch a second run on the same branch.** Check `ps` and `<reviews>/` for a running writer or reviewer first (a duplicate reviewer and a push race both happened once).
@@ -225,7 +226,7 @@ claude -p --model sonnet --effort medium --permission-mode bypassPermissions "$(
 echo "=== <card> be writer exit ${PIPESTATUS[0]} $(date) ===" | tee -a <reviews>/<card>/writer-be.log
 ```
 
-A stricter form was used for harder cards:
+A stricter form was used for harder cards (replaces only the `claude -p` line of the script above):
 
 ```bash
 claude -p --permission-mode bypassPermissions --model opus --effort high -n "<CARD> BE" \
@@ -233,22 +234,30 @@ claude -p --permission-mode bypassPermissions --model opus --effort high -n "<CA
   -- "$(cat <reviews>/<card>/brief-be.md)" 2>&1 | tee <reviews>/<card>/writer-be.log
 ```
 
-**`agy` writer** (the usual frontend writer; real):
+**`agy` writer** (the usual frontend writer; real script):
 
 ```bash
+#!/bin/bash
+cd <work-root>/wt-<card>-fe || exit 1
+export GIT_AUTHOR_NAME="<author-name>" GIT_AUTHOR_EMAIL="<author-email>" GIT_COMMITTER_NAME="<author-name>" GIT_COMMITTER_EMAIL="<author-email>"
 export COREPACK_HOME="$HOME/.cache/corepack"
-agy --model gemini-4-hydrogen-medium --dangerously-skip-permissions --print-timeout 0 \
-  --settings '{"permissions":{"deny":["read_file(**/.env*)"]}}' \
-  -p="$(cat <reviews>/<card>/brief-fe.md)" 2>&1 | tee <reviews>/<card>/writer-fe.log
+echo "<card> fe writer start $(date) @ $(git rev-parse --short HEAD)"
+agy --model gemini-4-hydrogen-medium --dangerously-skip-permissions --print-timeout 0 --settings '{"permissions":{"deny":["read_file(**/.env*)"]}}' -p="$(cat <reviews>/<card>/brief-fe.md)" 2>&1 | tee <reviews>/<card>/writer-fe.log
+echo "=== <card> fe writer exit ${PIPESTATUS[0]} $(date) ===" | tee -a <reviews>/<card>/writer-fe.log
 ```
 
 `-p` must come **after** the other flags and be written `-p="<prompt>"`; `agy -p --model …` takes `--model` as the prompt and exits 2. Models used: `gemini-4-neon-high` for the bigger frontend cards, `gemini-4-hydrogen-medium` for routine ones.
 
-**`cursor-agent` writer** (Grok; real):
+**`cursor-agent` writer** (Grok; real script):
 
 ```bash
-cursor-agent -p --force --trust --workspace <work-root>/wt-<card>-be --model grok-4.7-medium --output-format text \
+#!/bin/bash
+cd <work-root>/wt-<card> || exit 1
+export GIT_AUTHOR_NAME="<author-name>" GIT_AUTHOR_EMAIL="<author-email>" GIT_COMMITTER_NAME="<author-name>" GIT_COMMITTER_EMAIL="<author-email>"
+echo "<card> writer start $(date) @ $(git rev-parse --short HEAD)"
+cursor-agent -p --force --trust --workspace <work-root>/wt-<card> --model grok-4.7-medium --output-format text \
   "$(cat <reviews>/<card>/brief.md)" 2>&1 | tee <reviews>/<card>/writer.log
+echo "=== <card> writer exit ${PIPESTATUS[0]} $(date) ===" | tee -a <reviews>/<card>/writer.log
 ```
 
 Models used: `grok-4.7-medium` (a one-line scope change) and `grok-4.7-xhigh` (a backend restart while the Claude quota was exhausted). `cursor-agent`'s own deny rules were added in its config for: reading `.env`, `git push`, `glab`, `git rebase`, `git reset`.
@@ -285,7 +294,18 @@ Stop rules from the brief and `jt`: after 3 red rounds or the same failure twice
 
 ## 7. Step 5 — Review: one different-vendor, read-only run
 
-Rules: exactly **one** review run per round; different vendor from the writer; read-only; the reviewer is not given `jt`. The bot does not read the whole diff itself ("lean review"): it checks `git diff --stat origin/main` (every file is in the brief; a file outside the brief → ask the writer), runs only the card's own Done checks, and **reads only the reviewer's MUST-FIX**.
+Rules: exactly **one** review run per round; different vendor from the writer; read-only; the reviewer is not given `jt`. The bot does not read the whole diff itself ("lean review"): it checks `git diff --stat <base-ref>...HEAD` (every file is in the brief; a file outside the brief → ask the writer), runs only the card's own Done checks, and **reads only the reviewer's MUST-FIX**.
+
+**`<base-ref>`** is the branch this card was cut from: `origin/main` for the first card of a chain, otherwise the previous card's branch (`jtek/<PREV-CARD>-<side>`), so the review sees only this card's diff. Real invocations (from the shell history):
+
+```bash
+<reviews>/review-agy.sh   <work-root>/wt-<card>-be jtek/<PREV-CARD>-be <reviews>/<card>/review-be.md <reviews>/<card>/ctx-review-be.md
+<reviews>/review-grok.sh  <work-root>/wt-<card>-fe jtek/<PREV-CARD>-fe <reviews>/<card>/review-fe.md <reviews>/<card>/ctx-review-fe.md
+<reviews>/review-claude.sh <work-root>/wt-<card>-fe jtek/<PREV-CARD>-fe sonnet high <reviews>/<card>/review-fe.md <reviews>/<card>/ctx-review-fe.md
+<reviews>/steer-agy.sh    <work-root>/wt-<card>-fe <reviews>/<card>/steer-fe-1.md <reviews>/<card>/steer-fe-1.log <card>fe-r1
+```
+
+A re-review after a steer round writes new files (`review-fe-r2.md`, `ctx-review-fe-r2.md`, then `-r3`); `review-claude.sh` is for client work only.
 
 Reviewer input = a context file `<reviews>/<card>/ctx-review-<side>.md`, built by concatenating: `## Card <CARD> <SIDE> brief` + the brief file; then (backend) `## Writer report` + the writer's report, or (frontend) `## Card text`, `## <code state>` (the `main` SHAs the writer started from) and `## <source>` (links). The three review scripts below append that file to the prompt.
 
@@ -340,7 +360,7 @@ echo "=== review exit ${PIPESTATUS[0]} $(date) ===" | tee -a "$out"
 
 Reviewer lessons: a `claude -p` reviewer in default permission mode cannot run `pnpm`/`jest` (needs approval) and reviews by reading only — use `bypassPermissions` with `Edit`/`Write` denied. `--allowedTools "Write(path)"` is ignored for file writes (it needs `Edit(path)`), so rely on the `tee`'d log. Review output may contain connection-retry noise before the verdict; the verdict is the `MUST-FIX:` block.
 
-**Reading the result.** `MUST-FIX: none` → proceed. A numbered MUST-FIX → one steer round (section 6), then re-review; 3 rounds that do not pass → Waiting on the owner. NICE items are optional (a fix round may take the small ones). Every review result in the real runs was `none` or a short list.
+**Reading the result.** `MUST-FIX: none` → proceed. A numbered MUST-FIX → one steer round (section 6), then re-review; 3 rounds that do not pass → Waiting on the owner. NICE items are optional (a fix round may take the small ones). In the real runs most reviews returned `none`; a real MUST-FIX (for example an item number that restarted per category) led to one steer round.
 
 ## 8. Step 6 — Push and open a draft MR with `## Verified`
 
