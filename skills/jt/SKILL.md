@@ -7,12 +7,13 @@ description: Use when given a coding brief with an agreed plan — work on the w
 
 1. Restate the task: goal in 1 sentence + what done looks like + work on the work branch, not main (brief names none -> create one)
 2. Read related code + check commands from AGENTS.md / README / Makefile (none found -> use the repo's test/lint and say so on the `Saw:` line)
+   - Read that repo's own quality-gate rules before writing (e.g. Sonar quality profile, sonar-project config, lint config)
    - If it's a bug, reproduce the failure first (can't reproduce -> stop)
    - If the brief's plan is unworkable -> stop
 3. Make the smallest change, one topic only + test real behavior
 4. Check for real:
    - First time only: commit work first, then git fetch origin + merge origin/main (not again on retry rounds; non-trivial conflict -> git merge --abort and stop)
-   - Run all checks and follow the repo's quality-gate rules while writing (e.g. keep new code/test functions within the cognitive complexity limit such as Sonar's 15 using table-driven tests or extracted helpers; avoid backtracking-prone regexes) — the gate may only run after merge, so do not rely on it to catch these.
+   - Run all checks, and write code that already meets that repo's quality-gate rules (for example, staying under a complexity limit such as Sonar's 15 via table-driven tests or extracted helpers, or avoiding backtracking-prone regexes, when that repo enforces them) — a gate may only run after merge, so do not rely on a later gate to catch mistakes.
    - See it for real locally/in dev (call the API / open the page / run the program and inspect the output — "tests pass" alone does not count). Prove the worst realistic case — longest text/labels, max item counts, and both narrow mobile (~390px) and desktop widths — not just happy-path; this is a writer duty, not only a reviewer's (if impossible or widths don't apply -> `Not run:` with the reason).
    - Red -> find cause -> back to step 3
    - 3 red rounds or same failure 2 rounds in a row -> stop

@@ -11,7 +11,7 @@ Coding agents tend to fail in the same six ways. `jt` counters each one with a c
 | Common agent failure | How `jt` prevents it |
 | --- | --- |
 | Claims "tests pass" or checks only happy-path values | Requires real running output under worst-case realistic data (longest labels/text, max counts, ~390px mobile and desktop) — or stating why it could not be run |
-| Breaks quality-gate rules, assuming a later gate will catch it | Requires following the repo's quality-gate rules while writing (e.g. staying within cognitive complexity limits via helpers or table-driven tests, avoiding backtracking-prone regexes), since the gate may only run after merge |
+| Breaks quality-gate rules, assuming a later gate will catch it | Requires reading that repo's own quality-gate rules before writing and writing code that already meets them (e.g. staying under a complexity limit such as Sonar's 15 via helpers or table-driven tests, or avoiding backtracking-prone regexes, when enforced), since a gate may only run after merge |
 | Loosens tests or checks to turn failures green | Forbids weakening tests/checks; changing an existing test expectation requires a reason in the report |
 | Wanders outside the brief to refactor or "clean up" | Restricts work to one minimal change; out-of-brief findings are noted, never edited |
 | Loops forever on a broken fix or unworkable plan | Stops after 3 failed rounds, 2 identical failures in a row, a non-trivial merge conflict, a bug it can't reproduce, or an unworkable plan — commits WIP instead of resetting |
@@ -22,7 +22,7 @@ Coding agents tend to fail in the same six ways. `jt` counters each one with a c
 ```mermaid
 flowchart TD
     B["Brief"] --> S1["Step 1: Restate goal + work branch"]
-    S1 --> S2["Step 2: Read code + check commands"]
+    S1 --> S2["Step 2: Read code, check commands + gate rules"]
     S2 --> BUG{"Bug?"}
     BUG -->|"Yes"| REPRO["Reproduce failure first"]
     REPRO -->|"Reproduced"| PLAN
@@ -32,7 +32,7 @@ flowchart TD
     PLAN -->|"Yes"| S3["Step 3: Smallest change + real test"]
     S3 --> MERGE["Step 4: Commit, fetch + merge origin/main once"]
     MERGE -->|"Non-trivial conflict"| STOP
-    MERGE -->|"OK"| CHECK["Follow gate rules, run checks + worst-case proof"]
+    MERGE -->|"OK"| CHECK["Meet gate rules, run checks + worst-case proof"]
     CHECK -->|"Red"| CAP{"3 red rounds, or same failure 2 rounds in a row?"}
     CAP -->|"Yes"| STOP
     CAP -->|"No"| FIX["Find root cause + fix (Step 3)"]
@@ -45,9 +45,9 @@ flowchart TD
 ```
 
 1. **Restate the goal** in one sentence, define what "done" visibly looks like, and work on the task's work branch (not `main`; if the brief names none, create one).
-2. **Read relevant code and check commands** from `AGENTS.md`, `README`, or `Makefile`. For bugs, reproduce the failure first (if it can't be reproduced, stop). If the brief's plan won't work, stop.
+2. **Read relevant code, check commands, and quality-gate rules** before writing — check `AGENTS.md`, `README`, or `Makefile` for commands, and inspect that repo's own gate rules (such as a Sonar quality profile, `sonar-project` config, or lint config). For bugs, reproduce the failure first (if it can't be reproduced, stop). If the brief's plan won't work, stop.
 3. **Make the smallest change** for that single task and test real behavior.
-4. **Verify for real:** merge `origin/main` once, the first time you reach this step (commit your work first, then fetch; not again on retry rounds; on a non-trivial conflict run `git merge --abort` and stop). Follow the repo's quality-gate rules while writing (for example, keeping new code and test functions under a cognitive complexity limit like Sonar's 15 and avoiding backtracking-prone regexes) because the gate may only run after merge, and run all checks. Prove the change locally or in dev with worst-case realistic data — longest text/labels, max item counts, and both narrow mobile (~390px) and desktop widths, not happy-path alone; this proof is the writer's job, not only a reviewer's (note non-applicable width checks on `Not run:`). On failure, find the root cause and return to step 3; stop after 3 red rounds or 2 identical failures in a row.
+4. **Verify for real:** merge `origin/main` once, the first time you reach this step (commit your work first, then fetch; not again on retry rounds; on a non-trivial conflict run `git merge --abort` and stop). Run all checks and make sure the code already meets that repo's quality-gate rules (for example, staying under a complexity limit such as Sonar's 15 with helpers or table-driven tests, or avoiding backtracking-prone regexes, when that repo enforces them), since a gate may only run after merge. Prove the change locally or in dev with worst-case realistic data — longest text/labels, max item counts, and both narrow mobile (~390px) and desktop widths, not happy-path alone; this proof is the writer's job, not only a reviewer's (note non-applicable width checks on `Not run:`). On failure, find the root cause and return to step 3; stop after 3 red rounds or 2 identical failures in a row.
 5. **Read your own diff:** verify it hits the goal, stays inside the brief, and genuinely tests the behavior; if not, return to step 3 (counts as a red round).
 6. **Commit on the work branch** and send the 5-line report. If stopped at any step, abort any in-progress merge first, commit WIP on the work branch (never delete or reset), and send the same 5-line report with the blocker.
 
