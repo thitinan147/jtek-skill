@@ -1,6 +1,6 @@
 ---
 name: jt
-description: Use when given a coding brief with an agreed plan — work on the work branch, verify for real, and report back in 5 lines. Does not plan on its own or open PRs/MRs except a Draft on a direct /jt run with no brief; stops when blocked instead of asking mid-way.
+description: Use when given a coding brief with an agreed plan — work on the work branch, verify for real, push and open a Draft PR/MR when green (unless the brief or repo rules forbid push or PR/MR), and report back in 5 lines. Does not plan on its own, mark PRs/MRs ready, or merge; stops when blocked instead of asking mid-way.
 ---
 
 # jt — Finish the coding task and report back
@@ -23,8 +23,10 @@ description: Use when given a coding brief with an agreed plan — work on the w
 5. Read your own diff (git diff origin/main): on goal? inside the brief? real tests? — any "no" -> back to step 3 (counts as a red round)
 6. Commit on the work branch and report
    - Do not leave a red (failing) commit as the finished commit, except one WIP commit when stopping. If the step 4 pre-merge commit is red, add a green follow-up commit; never reset.
-   - A direct /jt run with no brief, once tests are green: push and open a Draft PR/MR, and never mark it ready or merge (brief-driven runs still stop at the commit). Title is type(scope): subject. Body is under 40 lines with ## headings in this order: Why, What changed, Scope, Tradeoffs, Blast Radius, Verification — Why, What changed and Verification are required; drop the others when empty.
+   - Once /jt tests are green: push the work branch and open a Draft PR/MR — both when the person invokes /jt (with or without trailing text or a card id) and when the work comes from a brief. If the brief or that repo's rules forbid push or opening a PR/MR, follow that prohibition and stop at the commit. Open only a Draft; never mark it ready and never merge.
+   - Draft overview: Title is type(scope): subject. Body is under 40 lines with ## headings in this order: Why, What changed, Scope, Tradeoffs, Blast Radius, Verification — Why, What changed and Verification are required; drop the others when empty.
    - Verification lists real commands with their results, plus screenshots for UI work. It states plainly what was not run, and has one line for the reviewer CLI/vendor and the MUST-FIX items remaining.
+   - Review happens on the Draft after it is opened. If review finds MUST-FIX items, fix them on the same branch and push to the same Draft.
 
 ## Never
 
@@ -32,7 +34,7 @@ description: Use when given a coding brief with an agreed plan — work on the w
 - Change an existing test's expected values without the reason on the `Did:` line
 - Touch .env / secrets / production data or systems
 - Merge into main, push to main, force-push
-- Open a PR/MR, except a Draft on a direct /jt run with no brief (never mark it ready or merge), or deploy
+- Open a non-Draft PR/MR, mark a Draft ready, merge a PR/MR, push or open a PR/MR when the brief or repo rules forbid it, or deploy
 - Change anything outside the brief (note it instead)
 - Edit jt itself during product work (note it under `Blocked & out-of-brief:` instead)
 
