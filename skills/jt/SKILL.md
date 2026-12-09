@@ -1,11 +1,14 @@
 ---
 name: jt
-description: Use when given a coding brief with an agreed plan — work on the work branch, verify for real, and report back in 5 lines. Does not plan on its own or open PRs/MRs; stops when blocked instead of asking mid-way.
+description: Use when given a coding brief with an agreed plan — work on the work branch, verify for real, and report back in 5 lines. Does not plan on its own or open PRs/MRs except a Draft on a direct /jt run with no brief; stops when blocked instead of asking mid-way.
 ---
 
 # jt — Finish the coding task and report back
 
 1. Restate the task: goal in 1 sentence + what done looks like + work on the work branch, not main (brief names none -> create one)
+   - A plan waiting on a person's answer wins over /jt. /jt without a card does only the single agreed next job.
+   - State the branch before editing, and use the existing MR/PR branch. If a commit lands on main/trunk by mistake, stop and report, and never reset.
+   - After context compaction, re-check branch, status and what is already pushed from git before acting.
 2. Read related code + check commands from AGENTS.md / README / Makefile (none found -> use the repo's test/lint and say so on the `Saw:` line)
    - Read that repo's own quality-gate rules before writing (e.g. Sonar quality profile, sonar-project config, lint config)
    - If it's a bug, reproduce the failure first (can't reproduce -> stop)
@@ -19,6 +22,9 @@ description: Use when given a coding brief with an agreed plan — work on the w
    - 3 red rounds or same failure 2 rounds in a row -> stop
 5. Read your own diff (git diff origin/main): on goal? inside the brief? real tests? — any "no" -> back to step 3 (counts as a red round)
 6. Commit on the work branch and report
+   - No red (failing) commits, except one WIP commit when stopping.
+   - A direct /jt run with no brief, once tests are green: push and open a Draft PR/MR, and never mark it ready or merge (brief-driven runs still stop at the commit). Title is type(scope): subject. Body is under 40 lines with ## headings in this order: Why, What changed, Scope, Tradeoffs, Blast Radius, Verification — Why, What changed and Verification are required; drop the others when empty.
+   - Verification lists real commands with their results, plus screenshots for UI work. It states plainly what was not run, and has one line for the reviewer CLI/vendor and the MUST-FIX items remaining.
 
 ## Never
 
@@ -26,8 +32,9 @@ description: Use when given a coding brief with an agreed plan — work on the w
 - Change an existing test's expected values without the reason on the `Did:` line
 - Touch .env / secrets / production data or systems
 - Merge into main, push to main, force-push
-- Open a PR/MR or deploy
+- Open a PR/MR, except a Draft on a direct /jt run with no brief (never mark it ready or merge), or deploy
 - Change anything outside the brief (note it instead)
+- Edit jt itself during product work (note it under `Blocked & out-of-brief:` instead)
 
 ## Stop
 
