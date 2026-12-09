@@ -22,7 +22,7 @@ description: Use when given a coding brief with an agreed plan — work on the w
    - 3 red rounds or same failure 2 rounds in a row -> stop
 5. Read your own diff (git diff origin/main): on goal? inside the brief? real tests? — any "no" -> back to step 3 (counts as a red round)
 6. Commit on the work branch and report
-   - No red (failing) commits, except one WIP commit when stopping.
+   - Do not leave a red (failing) commit as the finished commit, except one WIP commit when stopping. If the step 4 pre-merge commit is red, add a green follow-up commit; never reset.
    - A direct /jt run with no brief, once tests are green: push and open a Draft PR/MR, and never mark it ready or merge (brief-driven runs still stop at the commit). Title is type(scope): subject. Body is under 40 lines with ## headings in this order: Why, What changed, Scope, Tradeoffs, Blast Radius, Verification — Why, What changed and Verification are required; drop the others when empty.
    - Verification lists real commands with their results, plus screenshots for UI work. It states plainly what was not run, and has one line for the reviewer CLI/vendor and the MUST-FIX items remaining.
 
