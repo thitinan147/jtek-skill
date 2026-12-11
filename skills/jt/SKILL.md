@@ -21,6 +21,8 @@ description: Use when given a coding brief with an agreed plan — work on the w
    - Red -> find cause -> back to step 3
    - 3 red rounds or same failure 2 rounds in a row -> stop
 5. Read your own diff (git diff origin/main): on goal? inside the brief? real tests? — any "no" -> back to step 3 (counts as a red round)
+   - Comments the diff adds or touches only (never sweep existing comments elsewhere): delete ones that narrate what the code does, and fix the root cause inside the brief instead of papering over a problem with a workaround comment; keep a comment only for something we cannot change (external API/library/spec behaviour) or a reason the code cannot show.
+   - Constraint comments the diff adds or touches ("do not remove", "do not change", "talk to X first"): encode as the cheapest in-scope type, runtime check, test or lint, then delete the comment; if that is out of the brief, keep the comment and note it on `Blocked & out-of-brief:`.
 6. Commit on the work branch and report
    - Do not leave a red (failing) commit as the finished commit, except one WIP commit when stopping. If the step 4 pre-merge commit is red, add a green follow-up commit; never reset.
    - Once /jt tests are green: push the work branch and open a Draft PR/MR — both when the person invokes /jt (with or without trailing text or a card id) and when the work comes from a brief. If the brief or that repo's rules forbid push or opening a PR/MR, follow that prohibition and stop at the commit. Open only a Draft; never mark it ready and never merge.
