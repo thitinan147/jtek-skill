@@ -21,8 +21,11 @@ description: Use when given a coding brief with an agreed plan — work on the w
    - Red -> find cause -> back to step 3
    - 3 red rounds or same failure 2 rounds in a row -> stop
 5. Read your own diff (git diff origin/main): on goal? inside the brief? real tests? — any "no" -> back to step 3 (counts as a red round)
-   - Comments the diff adds or touches only (never sweep existing comments elsewhere): delete ones that narrate what the code does, and fix the root cause inside the brief instead of papering over a problem with a workaround comment; keep a comment only for something we cannot change (external API/library/spec behaviour) or a reason the code cannot show.
-   - Constraint comments the diff adds or touches ("do not remove", "do not change", "talk to X first"): encode as the cheapest in-scope type, runtime check, test or lint, then delete the comment; if that is out of the brief, keep the comment and note it on `Blocked & out-of-brief:`.
+   - Comments and lint/TypeScript suppressions the diff adds or touches only (never sweep existing ones elsewhere): delete comments that narrate what the code does; keep a comment only with proof it is about something we cannot change (external API/library/spec behaviour) — if a keep is ambiguous, delete it; before keeping or killing an "IMPORTANT"/"do not remove" comment, trace its symbol.
+   - Workaround comments in the diff: land the smallest root-cause fix inside the brief and remove the workaround (never bolt on a symptom guard); if the root cause is out of the brief, land the smallest in-scope fix and note the rest on `Blocked & out-of-brief:`.
+   - Suppressions the diff adds or touches that hide correctness or safety problems: remove them and fix the code.
+   - Constraint comments in the diff ("do not remove", "do not change wording", "talk to X before changing"): encode as the cheapest in-scope type, runtime check, test or lint only if already pre-approved in the brief or by the person (never ask mid-way), then delete the comment; otherwise delete the comment and list the constraint on `Blocked & out-of-brief:` with a one-line sketch of the enforcement.
+   - Report comment cleanup in the existing 5-line report: deleted comment count and kept comments + why on `Did:`, and any open constraints on `Blocked & out-of-brief:`.
 6. Commit on the work branch and report
    - Do not leave a red (failing) commit as the finished commit, except one WIP commit when stopping. If the step 4 pre-merge commit is red, add a green follow-up commit; never reset.
    - Once /jt tests are green: push the work branch and open a Draft PR/MR — both when the person invokes /jt (with or without trailing text or a card id) and when the work comes from a brief. If the brief or that repo's rules forbid push or opening a PR/MR, follow that prohibition and stop at the commit. Open only a Draft; never mark it ready and never merge.
@@ -51,7 +54,7 @@ On stop: if mid-merge, git merge --abort first (not a reset) -> commit any uncom
 Write the report in the language of the brief (Thai brief -> Thai report, English brief -> English report). Keep the 5 labels in English exactly as below; commands, paths and output stay as-is. Use exactly these 5 lines, in order, one topic each (also when stopped):
 
 - Goal: one sentence
-- Did: files + commit (+ any existing test expectation changed, with reason)
+- Did: files + commit (+ any existing test expectation changed, with reason; comments deleted count, comments kept + why)
 - Saw: checks run + results + worst-case output seen in the running program
 - Not run: what (including non-applicable width checks), and why
-- Blocked & out-of-brief: what blocked + out-of-brief items noted
+- Blocked & out-of-brief: what blocked + out-of-brief items noted + open constraints (with one-line enforcement sketch)
