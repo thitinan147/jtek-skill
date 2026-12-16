@@ -1,6 +1,6 @@
 # jt
 
-skill ให้เอเจนต์รับ brief แล้วทำให้จบ: ตรวจของจริง แล้ว report 5 บรรทัด (`v0.1.1`)
+skill ให้ agent รับ brief แล้วทำให้จบ: ตรวจของจริง แล้ว report 5 บรรทัด (`v0.1.1`)
 
 **jt** คือ Agent Skill ไฟล์เดียวที่ [`skills/jt/SKILL.md`](skills/jt/SKILL.md) ตามมาตรฐาน `SKILL.md`
 
@@ -10,15 +10,15 @@ skill ให้เอเจนต์รับ brief แล้วทำให้�
 
 ## ทำไม
 
-เอเจนต์มักพลาดแบบเดิม ๆ `jt` กันด้วยกฎที่จับต้องได้:
+agent มักพลาดแบบเดิม ๆ `jt` กันด้วยกฎที่จับต้องได้:
 
-| เอเจนต์พลาดแบบไหน | jt กันยังไง |
+| agent พลาดแบบไหน | jt กันยังไง |
 | --- | --- |
 | อ้างว่า "tests pass" หรือเช็คแค่ happy-path | ต้องมีผลจากโปรแกรมที่รันจริง ด้วยข้อมูล worst-case (label/ข้อความยาวสุด จำนวนสูงสุด จอ ~390px และ desktop) หรือบอกว่าทำไมรันไม่ได้ |
 | เขียนแล้วพังกฎ quality gate โดยคิดว่า gate ทีหลังจะจับได้ | ต้องอ่านกฎ quality gate ของ repo นั้นก่อนเขียน และเขียนให้ผ่านอยู่แล้ว (เช่น complexity ไม่เกินเพดานอย่าง Sonar 15 ด้วย helper หรือ table-driven test หรือเลี่ยง regex ที่ backtrack ง่าย เมื่อ repo บังคับ) เพราะ gate อาจรันหลัง merge |
 | ทำ test หรือ check ให้อ่อนลงเพื่อให้เขียว | ห้ามทำ test/check ให้อ่อน ถ้าเปลี่ยนค่าที่ test เดิมคาดไว้ ต้องบอกเหตุผลใน report |
 | ออกนอก brief ไป refactor หรือเก็บกวาด | จำกัดที่การเปลี่ยนเล็กที่สุดเรื่องเดียว สิ่งนอก brief ให้จดไว้ ไม่แก้ และไม่แก้ jt เองระหว่างทำงานโปรดักต์ |
-| วนแก้ไม่จบ หรือแผนทำไม่ได้ | stop หลังแดง 3 รอบ ความล้มเหลวเดิม 2 รอบติด non-trivial conflict, bug ที่ reproduce ไม่ได้ หรือแผนที่ทำไม่ได้ แล้ว commit WIP ไม่ reset และไม่ปล่อย commit ที่ test แดงเป็นตัวสุดท้าย |
+| วนแก้ไม่จบ หรือแผนทำไม่ได้ | stop หลังแดง 3 รอบ ความล้มเหลวเดิม 2 รอบติด non-trivial conflict, bug ที่ reproduce ไม่ได้ หรือแผนที่ทำไม่ได้ แล้ว commit WIP ไม่ reset (commit สุดท้ายตอนจบงานปกติต้องไม่แดง ยกเว้น WIP 1 อันตอน stop) |
 | report ลอย ๆ ("เสร็จแล้ว ดูดี") | บังคับ report 5 บรรทัด: goal, สิ่งที่เปลี่ยน, สิ่งที่เห็น, สิ่งที่ไม่ได้รัน, ตัวขวางและโน้ต |
 | เปิด PR แล้ว merge เอง | เมื่อ test เขียว push แล้วเปิดได้แค่ Draft review บน Draft นั้น เจอ MUST-FIX ก็แก้บน branch เดิมแล้ว push เข้า Draft เดิม ไม่ mark ready ไม่ merge |
 
@@ -80,13 +80,13 @@ git clone https://github.com/thitinan147/jtek-skill.git ~/my-agent-skill/jtek-sk
 | Antigravity (`agy` CLI, App, IDE) | `mkdir -p ~/.gemini/config/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.gemini/config/skills/jt` |
 
 - **ลิงก์เดียวพอสำหรับสาม harness:** ลิงก์เข้า `~/.claude/skills/jt` ครอบคลุม Claude Code, Cursor และ Grok Build เพราะ Cursor กับ Grok Build อ่าน `~/.claude/skills/` ด้วย Antigravity (`agy`) ต้องลิงก์เองที่ `~/.gemini/config/skills/jt`
-- **ทางเลือกต่อโปรเจกต์:** symlink เข้า `.agents/skills/jt` (Cursor, Grok Build และ Antigravity อ่าน) หรือ `.claude/skills/jt` ในโปรเจกต์ แทนโฟลเดอร์บ้าน
+- **ทางเลือกต่อโปรเจกต์:** symlink เข้า `.agents/skills/jt` (Cursor, Grok Build และ Antigravity อ่าน) หรือ `.claude/skills/jt` ในโปรเจกต์ แทน home directory
 - **อัปเดต:** รัน `git -C ~/my-agent-skill/jtek-skill pull` symlink จะหยิบของใหม่เอง
 - **ถอนการติดตั้ง:** ลบ symlink ที่สร้างไว้ (เช่น `rm ~/.claude/skills/jt ~/.gemini/config/skills/jt`) จะลบ `~/my-agent-skill/jtek-skill` ด้วยก็ได้
 
 ## วิธีใช้
 
-พิมพ์ `/jt` ตามด้วย brief หรือส่ง brief งานโค้ดมาตรง ๆ แล้วให้เอเจนต์เลือก `jt` จาก description jt เขียน report ตามภาษาของ brief label 5 ตัวคงเป็นภาษาอังกฤษ คำสั่ง path และผลลัพธ์คงรูปเดิม
+พิมพ์ `/jt` ตามด้วย brief หรือส่ง brief งานโค้ดมาตรง ๆ แล้วให้ agent เลือก `jt` จาก description jt เขียน report ตามภาษาของ brief label 5 ตัวคงเป็นภาษาอังกฤษ คำสั่ง path และผลลัพธ์คงรูปเดิม
 
 **ตัวอย่าง brief:**
 
