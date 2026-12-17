@@ -17,7 +17,7 @@ description: Use when given a coding brief with an agreed plan — work on the w
 4. Check for real:
    - First time only: commit work first, then git fetch origin + merge origin/main (not again on retry rounds; non-trivial conflict -> git merge --abort and stop)
    - Run all checks, and write code that already meets that repo's quality-gate rules (for example, staying under a complexity limit such as Sonar's 15 via table-driven tests or extracted helpers, or avoiding backtracking-prone regexes, when that repo enforces them) — a gate may only run after merge, so do not rely on a later gate to catch mistakes.
-   - See it for real locally/in dev (call the API / open the page / run the program and inspect the output — "tests pass" alone does not count). Prove the worst realistic case — longest text/labels, max item counts, and both narrow mobile (~390px) and desktop widths — not just happy-path; this is a writer duty, not only a reviewer's (if impossible or widths don't apply -> `Not run:` with the reason).
+   - See it for real locally/in dev (call the API / open the page / run the program and inspect the output, and verify the resulting state, not just a success banner — "tests pass" alone does not count). Prove the worst realistic case — longest text/labels, max item counts, and both narrow mobile (~390px) and desktop widths — not just happy-path; this is a writer duty, not only a reviewer's (if impossible or widths don't apply -> `Not run:` with the reason).
    - Red -> find cause -> back to step 3
    - 3 red rounds or same failure 2 rounds in a row -> stop
 5. Read your own diff (git diff origin/main): on goal? inside the brief? real tests? — any "no" -> back to step 3 (counts as a red round)
@@ -32,7 +32,7 @@ description: Use when given a coding brief with an agreed plan — work on the w
    - Draft overview (= the PR/MR description: GitLab MR Overview tab / GitHub PR body — not a status page, artifact, or wiki):
      - Do not use the old team headings (`## What` / `## Tests` / `## Check on GitLab`) or Thai headings (`## ทำอะไร` / `## ตรวจแล้ว`). Open Draft only; never mark ready or merge.
      - Title is `type(scope): subject` (naming a real symbol when one carries the change). Body is a one-minute briefing under 40 lines with `##` headings in this order: `Why`, `What changed`, `Scope`, `Tradeoffs` (only rejected alternatives a reviewer would otherwise ask about), `Blast Radius`, `Verification` — `Why`, `What changed` and `Verification` are required; drop the others when empty.
-   - Verification lists real commands with their results, plus screenshots for UI work. It states plainly what was not run, and has one line for the reviewer CLI/vendor and the MUST-FIX items remaining.
+   - Verification matches the change: real command output, verbatim fail/pass repro for bugs, before/after metrics for perf, or video/screenshots showing action and resulting state for UI (when a large screen has multiple changes, box and number `1..N` from real element coordinates and inspect the image so labels don't cover text; never fake or reuse old screenshots). State plainly what was not run, plus one line for the reviewer CLI/vendor and remaining MUST-FIX count.
    - Review happens on the Draft after it is opened. If review finds MUST-FIX items, fix them on the same branch and push to the same Draft.
 
 ## Never
