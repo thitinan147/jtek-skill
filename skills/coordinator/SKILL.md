@@ -22,7 +22,7 @@ JTek is `grok` plus `agy` on Gemini only. Do not use Claude in `agy`. Turn Fast 
 | Doc / README update | Grok 4.7 `high`; Gemini Neon/Hydrogen `high`; Carbon `medium` | Claude Code `medium` |
 | CI fix | Grok 4.7 `high`; Gemini Neon/Hydrogen `high`; Carbon `medium` | Claude Code `medium` |
 
-Raise effort only when the agent crosses files or tests, or stops before the task is done. Switch to a stronger model only when the context is full and the result is still wrong.
+Raise effort only when the agent skips files or tests, or stops before the task is done. Switch to a stronger model only when the context is full and the result is still wrong.
 
 Use `xhigh` or `max` only for security work or deep verification. DeepSWE: 11 of 12 pairs sit inside rerun variance. Agent Economics: reasoning tokens +58% with no measured gain.
 
