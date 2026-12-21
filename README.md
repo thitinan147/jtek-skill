@@ -106,7 +106,7 @@ Work on branch feat/login-rate-limit.
 - Blocked & out-of-brief: None blocked. Noted: POST /register has no rate limit yet (left untouched). No open constraints.
 ```
 
-`Did:` ใส่ไฟล์ + commit ถ้าเปลี่ยนค่าที่ test เดิมคาดไว้ให้บอกเหตุผล และใส่จำนวน comment ที่ลบกับ comment ที่เก็บไว้พร้อมเหตุผล `Blocked & out-of-brief:` ใส่สิ่งที่ขวาง สิ่งนอก brief และ constraint ที่ยังค้าง (พร้อมร่างหนึ่งบรรทัดว่าจะบังคับยังไง)
+`Did:` ใส่ไฟล์ + commit ถ้าเปลี่ยนค่าที่ test เดิมคาดไว้ให้บอกเหตุผล และใส่จำนวน comment ที่ลบกับ comment ที่เก็บไว้พร้อมเหตุผล `Blocked & out-of-brief:` ใส่สิ่งที่ขวาง สิ่งนอก brief และ constraint ที่ยังค้าง (พร้อมร่างหนึ่งบรรทัดว่าจะบังคับยังไง) กฎหรือบทเรียนใหม่ให้ชี้ที่ชัด: บังคับด้วยเครื่องได้ -> code/type/lint/test ใน repo (ไม่เขียน prose ซ้ำ); guardrail ops/นโยบายเฉพาะ repo ที่ encode ไม่ได้ -> `AGENTS.md` สั้น ๆ; workflow หรือ judgment ข้ามโปรเจกต์ -> จดให้ jt ที่ `Blocked & out-of-brief:` (ไม่แก้ jt ระหว่างงานโปรดักต์)
 
 ## สิ่งที่ jt ไม่ทำ
 
@@ -124,7 +124,7 @@ Work on branch feat/login-rate-limit.
 
 ```text
 .
-├── skills/jt/SKILL.md   # Agent Skill jt (60 บรรทัด)
+├── skills/jt/SKILL.md   # Agent Skill jt (62 บรรทัด)
 ├── README.md            # คู่มือนี้
 └── LICENSE              # สัญญาอนุญาต MIT
 ```

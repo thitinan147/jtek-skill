@@ -58,3 +58,5 @@ Write the report in the language of the brief (Thai brief -> Thai report, Englis
 - Saw: checks run + results + worst-case output seen in the running program
 - Not run: what (including non-applicable width checks), and why
 - Blocked & out-of-brief: what blocked + out-of-brief items noted + open constraints (with one-line enforcement sketch)
+
+Route any new rule or lesson explicitly: mechanically enforceable -> code/type/lint/test in the repo (no duplicate prose); unencodable repo-specific ops/policy guardrail -> concise AGENTS.md; cross-project workflow or judgment -> note for jt on Blocked & out-of-brief: (never edit jt during product work).
