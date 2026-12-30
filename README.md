@@ -2,8 +2,8 @@
 
 ชุด Agent Skill สองไฟล์สำหรับงานเขียนโค้ดและรีวิวแบบรัดกุม: [`skills/jt/SKILL.md`](skills/jt/SKILL.md) (ลงมือแก้ ตรวจของจริง เปิด PR/MR และรายงาน 5 บรรทัด) และ [`skills/jt-review/SKILL.md`](skills/jt-review/SKILL.md) (รีวิว PR/MR แบบ read-only)
 
-- **ลำดับความสำคัญเมื่อกฎขัดกัน:** `brief > กฎของ repo > jt`
-- **สิทธิ์ของ `jt`:** การเรียก `/jt` อนุญาตให้ commit บน work branch ได้ตามจำเป็น (รวม WIP 1 อันตอน stop) แต่ push และเปิด PR/MR ปกติ (ready) ได้เมื่อ checks ผ่านแล้วเท่านั้น เว้นแต่ brief หรือกฎของ repo ห้ามไว้ (ให้จบที่ commit) ถ้า repo บังคับ Draft ให้ทำตาม repo
+- **ลำดับความสำคัญเมื่อกฎขัดกัน:** `brief > กฎของ repo > jt` ยกเว้นกฎใน `Never` และข้อจำกัด read-only ของ `jt-review` ที่ brief หรือกฎของ repo ไม่สามารถ override ได้
+- **สิทธิ์ของ `jt`:** การเรียก `/jt` อนุญาตให้ commit บน work branch ได้ตามจำเป็น (รวม WIP 1 อันตอน stop) แต่ push และเปิด PR/MR ปกติ (ready) ได้เมื่อ checks ผ่านแล้วเท่านั้น เว้นแต่ brief หรือกฎของ repo ห้ามไว้ (ให้จบที่ commit) ถ้า repo บังคับ Draft ให้เปิดเป็น Draft และคงเป็น Draft ไว้
 - **ขอบเขตความปลอดภัย:** ไม่ approve, ไม่เปิด auto-merge, ไม่ merge และไม่ deploy
 - **การรีวิว:** แยกทำด้วย `/jt-review` โดยอีก vendor (ถ้าไม่มี ใช้คนละ model ใน session แยก ห้าม self-review ใน session เดียวกัน) โพสต์ 1 comment ต่อรอบ (จำกัด 3 รอบ) comment ล่าสุดที่ระบุ `MUST-FIX: 0` บน commit ล่าสุดคือสัญญาณว่าผ่านรีวิวแล้ว ถ้าพบ MUST-FIX ให้แก้บน branch เดิม ผ่าน checks แล้ว push เข้า PR/MR เดิม โดย `jt` ยังทำงานได้แม้ไม่ได้ติดตั้ง `jt-review`
 
@@ -12,10 +12,10 @@
 | agent พลาดแบบไหน | jt / jt-review กันยังไง |
 | --- | --- |
 | อ้างว่า "tests pass" หรือเช็คแค่ happy-path | ตรวจพฤติกรรมจริงและ resulting state พร้อมพิสูจน์ worst realistic case ตามกฎของ repo (หรือระบุเหตุผลใน `Not run:`) |
-| ทำตามแผนที่เสี่ยง ผิดจุด หรือซับซ้อนเกินจำเป็น | แย้งแผนก่อนลงมือแก้แล้วเสนอทางเลือกในรายงาน ห้ามเปลี่ยนแผนเองเงียบ ๆ และไม่หยุดเพราะความชอบส่วนตัว |
+| ทำตามแผนที่มีความเสี่ยงรุนแรงที่ brief ไม่ได้กล่าวถึง ผิดจุด หรือซับซ้อนเกินจำเป็น | แย้งแผนก่อนลงมือแก้แล้วเสนอทางเลือกในรายงาน ห้ามเปลี่ยนแผนเองเงียบ ๆ และไม่หยุดเพราะความชอบส่วนตัว |
 | แก้แค่ปลายเหตุหรือปล่อยจุดซ้ำทิ้งไว้ | แก้ที่ root cause และตรวจจุดซ้ำในโค้ด (ต้นเหตุหรือจุดซ้ำนอก brief จดใน `Blocked & out-of-brief:`) |
 | ทำ test/check ให้อ่อนลงเพื่อให้เขียว | ห้ามทำ test/check ให้อ่อน ถ้าเปลี่ยนค่าคาดหวังของ test เดิมต้องบอกเหตุผลใน `Did:` |
-| ออกนอก brief หรือเพิ่ม dependency เงียบ ๆ | เปลี่ยนให้น้อยที่สุดเรื่องเดียว ทำตาม pattern ของ repo และใช้ของเดิมก่อน ห้ามเพิ่ม dependency เว้นแต่ brief อนุมัติหรือระบุใน PR/MR |
+| ออกนอก brief หรือเพิ่ม dependency เงียบ ๆ | เปลี่ยนให้น้อยที่สุดเรื่องเดียว ทำตาม pattern ของ repo และใช้ของเดิมก่อน เพิ่ม dependency ใหม่ได้เฉพาะเมื่อ brief อนุมัติ (มิฉะนั้นให้หยุดหรือจดไว้) |
 | วนแก้ไม่จบ หรือแผนทำไม่ได้ | stop หลังเช็กแดง 3 รอบ, ความล้มเหลวเดิม 2 รอบติด, non-trivial conflict, bug ที่ reproduce ไม่ได้ หรือแผนมีปัญหา แล้ว commit WIP โดยไม่ reset |
 | report ลอย ๆ ("เสร็จแล้ว ดูดี") | บังคับ report 5 บรรทัด: `Goal`, `Did`, `Saw`, `Not run`, `Blocked & out-of-brief` |
 | ปล่อย PR หลุด merge หรือรีวิวตัวเอง | ห้าม approve / auto-merge / merge; รีวิวแยกด้วย `jt-review` แบบ read-only ข้าม vendor/model โพสต์ 1 comment ต่อรอบ (จำกัด 3 รอบ) |
@@ -30,9 +30,9 @@ flowchart TD
     REPRO -->|"ทำได้"| PLAN
     REPRO -->|"ทำไม่ได้"| STOP
     BUG -->|"ไม่"| PLAN{"แผนเหมาะสม?"}
-    PLAN -->|"ทำไม่ได้/เสี่ยง/ผิดจุด/มีทางง่ายกว่ามาก"| STOP
+    PLAN -->|"ทำไม่ได้/เสี่ยงนอก brief/ผิดจุด/มีทางง่ายกว่ามาก"| STOP
     PLAN -->|"ใช่"| S2["ขั้น 2: แก้ให้น้อยสุด + root cause + test จริง"]
-    S2 --> MERGE["ขั้น 3: merge default branch ของ origin"]
+    S2 --> MERGE["ขั้น 3: fetch origin + merge base branch ของ PR"]
     MERGE -->|"non-trivial conflict"| STOP
     MERGE -->|"ผ่าน"| CHECK["รัน checks + ตรวจของจริง + พิสูจน์ worst-case"]
     CHECK -->|"แดง"| CAP{"แดง 3 รอบ หรือซ้ำ 2 รอบติด?"}
@@ -48,25 +48,25 @@ flowchart TD
     PR -.->|"รีวิวแยก (read-only, สูงสุด 3 รอบ)"| REV["/jt-review โพสต์ 1 comment/รอบ"]
     REV -.->|"MUST-FIX > 0"| FIX["แก้บน branch เดิม + ผ่าน checks + push"]
     FIX -.-> REV
-    STOP["Stop: abort merge ถ้าค้าง, commit WIP, ไม่ทิ้งงาน"] --> RPT
+    STOP["Stop: abort merge, commit WIP เฉพาะงานเรา (ยกเว้นพลาดลง main)"] --> RPT
 ```
 
-1. **ตรวจขอบเขตและแผน** ก่อนเขียนลง git ให้อ่าน branch, status และสิ่งที่ push แล้วจาก git ทวน goal 1 ประโยค, เกณฑ์จบ และ work branch (ไม่ใช่ `main`; ถ้าพลาด commit ลง `main` ให้ stop และ report) อ่านโค้ดที่เกี่ยวข้อง คำสั่งตรวจ และกฎ quality gate ของ repo ก่อนแก้ ถ้าเป็น bug ให้ reproduce ก่อน ถ้าแผนทำไม่ได้ เสี่ยง ผิดจุด หรือมีวิธีที่ง่ายกว่ามาก ให้หยุดก่อนแก้และเสนอทางเลือกในรายงาน (ห้ามเปลี่ยนแผนเงียบ ๆ)
-2. **ลงมือแก้** เปลี่ยนให้น้อยที่สุดเรื่องเดียวภายใน brief ทำตาม pattern เดิมและใช้ของที่มีอยู่ก่อน ไม่เพิ่ม dependency ใหม่เว้นแต่ brief อนุมัติหรือระบุไว้ใน PR/MR แก้ bug ที่ root cause และตรวจจุดซ้ำ (ส่วนนอก brief จดใน `Blocked & out-of-brief:`) เพิ่มความรอบคอบตามความเสี่ยงเท่านั้น (ไม่ลดลง) โดยงานเสี่ยงสูง (auth, ข้อมูล, public API, migration, backward compatibility) ต้องระบุผลกระทบและวิธีย้อนกลับ เขียนให้ผ่านกฎ quality gate และ test พฤติกรรมจริง
-3. **Sync และตรวจของจริง** ก่อนเช็กรอบสุดท้ายให้มี default branch ล่าสุดจาก `origin` ด้วย `merge` (ห้าม rebase + force-push; non-trivial conflict ให้ `git merge --abort` แล้ว stop) รัน checks ทั้งหมด ตรวจผลการทำงานและ resulting state จริง พร้อมพิสูจน์ worst realistic case แดงแล้วแก้ที่ต้นเหตุ หยุดเมื่อแดง 3 รอบหรือความล้มเหลวเดิมซ้ำ 2 รอบติด
-4. **ตรวจ diff ของตัวเอง** เทียบกับ default branch ของ `origin` ว่าตรง goal อยู่ใน brief และมี test จริง (ไม่ผ่านนับเป็นรอบแดง) เฉพาะ comment และ suppression ที่เพิ่มหรือแตะใน diff: ไม่มี comment เล่าโค้ด, ไม่มี suppression ที่ซ่อนปัญหา correctness/safety และห้ามลบคำเตือนที่ไม่เข้าใจ
-5. **Commit, เปิด PR/MR และรายงาน** จบด้วย commit ที่เขียว (WIP 1 อันใช้เฉพาะตอน stop) เขียน PR/MR body ตาม template ของ repo ก่อน ถ้าไม่มีใช้ `Why`, `What changed`, `Verification` และเพิ่ม `Risk & rollback` สำหรับงานเสี่ยงสูง แนบหลักฐานจริงให้ตรงชนิดงาน ห้ามปลอมหรือใช้ของเก่า ระบุสิ่งที่ไม่ได้รัน สิ่งใดที่ควรแนบหลักฐานให้แนบหลักฐานที่วาดกำกับไว้เพื่อให้ review ง่ายขึ้น ไม่จำกัดแค่งาน UI (ใช้ `screen-draw` ถ้ามี หรือเครื่องมืออื่นใดก็ได้) ลงท้าย body ด้วย `Implemented by: <cli> (<model>, <effort>)` เว้นแต่เครื่องมือใส่ให้อยู่แล้ว (เว้นค่าที่อ่านไม่ได้ ห้ามเดา)
+1. **ตรวจขอบเขตและแผน** ก่อนเขียนลง git ให้อ่าน branch, status และสิ่งที่ push แล้วจาก git ทวน goal 1 ประโยค, เกณฑ์จบ และ work branch (ไม่ใช่ `main`; ถ้าพลาด commit ลง `main` ให้ stop และ report โดยไม่ทำ WIP commit) อ่านโค้ดที่เกี่ยวข้อง คำสั่งตรวจ และกฎ quality gate ของ repo ก่อนแก้ ถ้าเป็น bug ให้ reproduce ก่อน ถ้าแผนทำไม่ได้ มีความเสี่ยงรุนแรงที่ brief ไม่ได้กล่าวถึง ผิดจุด หรือมีวิธีที่ง่ายกว่ามาก ให้หยุดก่อนแก้และเสนอทางเลือกในรายงาน (ห้ามเปลี่ยนแผนเงียบ ๆ)
+2. **ลงมือแก้** เปลี่ยนให้น้อยที่สุดเรื่องเดียวภายใน brief ทำตาม pattern เดิมและใช้ของที่มีอยู่ก่อน เพิ่ม dependency ใหม่ได้เฉพาะเมื่อ brief อนุมัติเท่านั้น (มิฉะนั้นให้หยุดหรือจดไว้) แก้ bug ที่ root cause และตรวจจุดซ้ำ (ส่วนนอก brief จดใน `Blocked & out-of-brief:`) เพิ่มความรอบคอบตามความเสี่ยงเท่านั้น (ไม่ลดลง) โดยงานเสี่ยงสูง (auth, ข้อมูล, public API, migration, backward compatibility) ต้องระบุผลกระทบและวิธีย้อนกลับ เขียนให้ผ่านกฎ quality gate และ test พฤติกรรมจริง
+3. **Sync และตรวจของจริง** ก่อนเช็กรอบสุดท้ายให้ `fetch origin` และ `merge` base branch ของ PR (base ที่ brief ระบุ หรือ default branch ของ repo; ห้าม rebase; non-trivial conflict ให้ `git merge --abort` แล้ว stop) รัน checks ทั้งหมด ตรวจผลการทำงานและ resulting state จริง พร้อมพิสูจน์ worst realistic case แดงแล้วแก้ที่ต้นเหตุ หยุดเมื่อแดง 3 รอบหรือความล้มเหลวเดิมซ้ำ 2 รอบติด
+4. **ตรวจ diff ของตัวเอง** `fetch origin` แล้วตรวจ diff เทียบกับ base branch ของ PR ว่าตรง goal อยู่ใน brief และมี test จริง (ไม่ผ่านนับเป็นรอบแดง) เฉพาะ comment และ suppression ที่เพิ่มหรือแตะใน diff: ไม่มี comment เล่าโค้ด, ไม่มี suppression ที่ซ่อนปัญหา correctness/safety และห้ามลบคำเตือนที่ไม่เข้าใจ
+5. **Commit, เปิด PR/MR และรายงาน** จบด้วย commit ที่เขียว (ยกเว้นตอน stop) และไม่รวมการเปลี่ยนแปลงอื่นที่มีอยู่ก่อนแล้วซึ่งไม่เกี่ยวกับงานในทุก commit ตั้งชื่อ PR/MR ตามกฎของ repo ถ้าไม่มีใช้ `type(scope): subject` เขียน PR/MR body ตาม template ของ repo ก่อน ถ้าไม่มีใช้ `Why`, `What changed`, `Verification` และเพิ่ม `Risk & rollback` สำหรับงานเสี่ยงสูง แนบหลักฐานจริงให้ตรงชนิดงาน ห้ามปลอมหรือใช้ของเก่า ระบุสิ่งที่ไม่ได้รัน หน้าจอที่มีหลายจุดเปลี่ยนให้ตีกรอบและใส่เลข `1..N` โดยไม่ให้ป้ายบังเนื้อหา สิ่งใดที่ควรแนบหลักฐานให้แนบหลักฐานที่วาดกำกับไว้เพื่อให้ review ง่ายขึ้น ไม่จำกัดแค่งาน UI (ใช้ `screen-draw` ถ้ามี หรือเครื่องมืออื่นใดก็ได้) ลงท้าย body ด้วย `Implemented by: <cli> (<model>, <effort>)` เว้นแต่เครื่องมือใส่ให้อยู่แล้ว (เว้นค่าที่อ่านไม่ได้ ห้ามเดา)
 
 ### การรีวิวด้วย `jt-review`
 
-- อ่าน PR/MR diff ที่ commit ล่าสุดแบบ **read-only** เท่านั้น ห้ามแก้ไฟล์, commit, push, approve, เปิด auto-merge หรือ merge
+- อ่าน brief หรือเจตนาของ PR/MR ก่อน แล้วอ่าน PR/MR diff ที่ commit ล่าสุดแบบ **read-only** เท่านั้น ห้ามแก้ไฟล์, commit, push, approve, เปิด auto-merge หรือ merge (ข้อจำกัด read-only และกฎใน `Never` ไม่สามารถถูก override ได้)
 - ต้องเป็นอีก vendor จากผู้เขียน (ถ้าไม่มี ใช้คนละ model ใน session แยก ห้าม self-review ใน session เดียวกัน)
-- **MUST-FIX** ครอบคลุมเฉพาะ correctness, security, data loss, broken contract หรือขาด test สำคัญ ไม่รวม style nit
+- **MUST-FIX** ครอบคลุมเฉพาะ correctness, security, data loss, broken contract, ขาด test สำคัญ, ไม่ครบตาม brief หรือแก้เกินขอบเขต brief ไม่รวม style nit
 - โพสต์ comment รอบละ 1 อันเสมอแม้ `MUST-FIX` เป็น `0` โดยบรรทัดแรกต้องเป็น:
   `Review <n>/3: <cli> (<model>, <effort>) @ <sha> | MUST-FIX: <count>`
   (เว้นค่า `<model>` หรือ `<effort>` ที่อ่านไม่ได้ ห้ามเดา) ตามด้วยรายการเลขข้อระบุ `file:line`, ปัญหา และวิธีแก้
 - จำกัด **3 รอบ** แล้วส่งคืนเจ้าของงาน (ตัวนับนี้แยกจากตัวนับเช็กแดง 3 รอบของ `jt`) รอบที่ 2–3 ตรวจทั้งว่า MUST-FIX เดิมถูกแก้จริงและตรวจส่วนที่เปลี่ยน ทุก commit ที่ push แก้ต้องผ่าน checks
-- หยุดก่อนครบ 3 รอบและส่งคืนเจ้าของงานถ้า MUST-FIX เดิมซ้ำ หรือผู้เขียนไม่เห็นด้วยกับ MUST-FIX (ผู้เขียนชี้แจงเหตุผลแล้วส่งคืน)
+- หยุดทันทีและส่งคืนเจ้าของงานถ้า MUST-FIX เดิมซ้ำ หรือผู้เขียนไม่เห็นด้วยกับ MUST-FIX (ผู้เขียนชี้แจงเหตุผลแล้วส่งคืน)
 
 ## ติดตั้ง
 
@@ -149,8 +149,8 @@ Review 1/3: <cli> (<model>, <effort>) @ 3a9f1c2 | MUST-FIX: 1
 ```text
 .
 ├── skills/
-│   ├── jt/SKILL.md          # Agent Skill jt (83 บรรทัด, 861 คำ)
-│   └── jt-review/SKILL.md   # Agent Skill jt-review (31 บรรทัด, 346 คำ)
+│   ├── jt/SKILL.md          # Agent Skill jt (87 บรรทัด, 928 คำ)
+│   └── jt-review/SKILL.md   # Agent Skill jt-review (32 บรรทัด, 366 คำ)
 ├── README.md                # คู่มือนี้
 └── LICENSE                  # สัญญาอนุญาต MIT
 ```

@@ -6,10 +6,10 @@ description: Run only when invoked with a coding brief and agreed plan — imple
 # jt — Finish a coding task and report back
 
 ## Rules & Authority
-- Priority on conflict: brief > repo rules > jt.
+- Priority on conflict: brief > repo rules > jt, except Never rules cannot be overridden.
 - Invoking jt permits work-branch commits as needed, including one WIP commit on stop.
 - Push and open a normal (ready) PR/MR only after checks pass, unless brief or repo forbids it (stop at the commit).
-- Follow repos requiring Draft PRs/MRs.
+- If the repo requires Draft, open the PR/MR as Draft and leave it Draft.
 - A plan awaiting a person's answer wins over jt; do only the agreed job.
 - Read git branch, status, and pushed state before writing to git.
 
@@ -21,33 +21,37 @@ description: Run only when invoked with a coding brief and agreed plan — imple
 - Stop and report if a commit lands on main.
 - Read related code, check commands (else use repo test/lint; note on `Saw:`), and quality-gate rules first.
 - Reproduce bugs first; stop if unreproducible.
-- Push back on the plan: if unworkable, risky, wrong target, or a much simpler way exists, stop before editing and propose it in the report (never switch silently; never stop over preference).
+- Push back on the plan: if unworkable, carries serious risk the brief doesn't address, targets the wrong thing, or a much simpler way exists, stop before editing and propose it in the report (never switch silently; never stop over preference).
 
 ### 2. Implement
 - Make the smallest in-brief change for one topic only.
-- Follow repo patterns and reuse first; add no new dependency unless brief-approved or stated in the PR/MR.
+- Follow repo patterns and reuse first; add a new dependency only if the brief approves it (otherwise stop or note it).
 - Fix bugs at root cause and check elsewhere; note out-of-brief causes or repeats on `Blocked & out-of-brief:`.
 - Scale care up with risk only (never down): high-risk changes (auth, data, public API, migrations, backward compatibility) state impact and rollback.
 - Meet repo quality-gate rules upfront and test real behavior.
 
 ### 3. Sync & verify
-- Before final checks, merge `origin`'s latest default branch (never rebase + force-push).
+- Before final checks, fetch `origin` and merge the PR's base branch (the brief's base, else repo default; never rebase).
 - On non-trivial merge conflict, run `git merge --abort` and stop.
 - Run all checks; verify real behavior and resulting state, not just passing tests or banners.
 - Prove the worst realistic case per repo rules (else pick and state on `Saw:`; if impossible, explain on `Not run:`).
 - On failure, fix root cause; stop after 3 red check rounds or the same failure twice in a row.
 
 ### 4. Self-review diff
-- Check your diff against `origin`'s default branch: on goal, in brief, real tests (any "no" returns to step 2 as a red round).
+- Fetch `origin` and check your diff against the PR's base branch: on goal, in brief, real tests (any "no" returns to step 2 as a red round).
 - In diff-touched comments/suppressions only: no narrating comments, no suppressions hiding correctness/safety issues, never delete warnings you do not understand.
 
 ### 5. Commit, PR/MR & review
-- End with a green commit (one WIP commit allowed only on stop).
+- End with a green commit (except on stop).
+- PR/MR title follows repo convention, else `type(scope): subject`.
 - Use the repo PR/MR template first; else `Why`, `What changed`, `Verification`, plus `Risk & rollback` for high-risk changes.
 - Match evidence to the change, state what was not run, and never fake or reuse old evidence.
+- On multi-change screens, box and number changes `1..N` without labels covering content.
 - For anything that should include evidence, attach annotated evidence to make review easier, not only for UI: use screen-draw if available, otherwise any tool.
 - End PR/MR body with `Implemented by: <cli> (<model>, <effort>)` unless the tool adds attribution; omit unreadable model or effort, never guess.
-- Review runs separately via `jt-review` by another vendor (else different model in a separate session; never self-review in the same session); jt works without `jt-review`.
+- Review runs separately via `jt-review` by another vendor (else a different model in a separate session).
+- Never self-review in the same session.
+- `jt` still works without `jt-review`.
 - Latest review comment (`MUST-FIX: 0` on latest commit) signals review passed.
 - Fix MUST-FIX items on the same branch, pass checks, and push to the same PR/MR; if you disagree, state why and hand back.
 
@@ -58,13 +62,13 @@ description: Run only when invoked with a coding brief and agreed plan — imple
 - Put secrets or personal data in PRs/MRs, comments, evidence, or screenshots.
 - Merge into main, push to main, force-push, or reset git history.
 - Approve a PR/MR, enable auto-merge, merge a PR/MR, or deploy.
-- Push or open a PR/MR when brief or repo rules forbid it.
 - Change anything outside the brief (note it instead).
 - Edit `jt` itself during product work (note it on `Blocked & out-of-brief:`).
 
 ## Stop
 - If mid-merge, run `git merge --abort`.
-- Commit uncommitted work as one WIP commit on the work branch without discarding changes.
+- Commit uncommitted work as one WIP commit on the work branch without discarding changes (skip if the problem is a commit on main).
+- Never include unrelated pre-existing changes when committing (WIP or otherwise).
 - Send the 5-line report with the blocker on `Blocked & out-of-brief:`.
 
 ## Report
