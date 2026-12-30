@@ -32,7 +32,7 @@ flowchart TD
     BUG -->|"ไม่"| PLAN{"แผนเหมาะสม?"}
     PLAN -->|"ทำไม่ได้/เสี่ยงนอก brief/ผิดจุด/มีทางง่ายกว่ามาก"| STOP
     PLAN -->|"ใช่"| S2["ขั้น 2: แก้ให้น้อยสุด + root cause + test จริง"]
-    S2 --> MERGE["ขั้น 3: fetch origin + merge base branch ของ PR"]
+    S2 --> MERGE["ขั้น 3: fetch origin + merge base branch บน origin"]
     MERGE -->|"non-trivial conflict"| STOP
     MERGE -->|"ผ่าน"| CHECK["รัน checks + ตรวจของจริง + พิสูจน์ worst-case"]
     CHECK -->|"แดง"| CAP{"แดง 3 รอบ หรือซ้ำ 2 รอบติด?"}
@@ -53,8 +53,8 @@ flowchart TD
 
 1. **ตรวจขอบเขตและแผน** ก่อนเขียนลง git ให้อ่าน branch, status และสิ่งที่ push แล้วจาก git ทวน goal 1 ประโยค, เกณฑ์จบ และ work branch (ไม่ใช่ `main`; ถ้าพลาด commit ลง `main` ให้ stop และ report โดยไม่ทำ WIP commit) อ่านโค้ดที่เกี่ยวข้อง คำสั่งตรวจ และกฎ quality gate ของ repo ก่อนแก้ ถ้าเป็น bug ให้ reproduce ก่อน ถ้าแผนทำไม่ได้ มีความเสี่ยงรุนแรงที่ brief ไม่ได้กล่าวถึง ผิดจุด หรือมีวิธีที่ง่ายกว่ามาก ให้หยุดก่อนแก้และเสนอทางเลือกในรายงาน (ห้ามเปลี่ยนแผนเงียบ ๆ)
 2. **ลงมือแก้** เปลี่ยนให้น้อยที่สุดเรื่องเดียวภายใน brief ทำตาม pattern เดิมและใช้ของที่มีอยู่ก่อน เพิ่ม dependency ใหม่ได้เฉพาะเมื่อ brief อนุมัติเท่านั้น (มิฉะนั้นให้หยุดหรือจดไว้) แก้ bug ที่ root cause และตรวจจุดซ้ำ (ส่วนนอก brief จดใน `Blocked & out-of-brief:`) เพิ่มความรอบคอบตามความเสี่ยงเท่านั้น (ไม่ลดลง) โดยงานเสี่ยงสูง (auth, ข้อมูล, public API, migration, backward compatibility) ต้องระบุผลกระทบและวิธีย้อนกลับ เขียนให้ผ่านกฎ quality gate และ test พฤติกรรมจริง
-3. **Sync และตรวจของจริง** ก่อนเช็กรอบสุดท้ายให้ `fetch origin` และ `merge` base branch ของ PR (base ที่ brief ระบุ หรือ default branch ของ repo; ห้าม rebase; non-trivial conflict ให้ `git merge --abort` แล้ว stop) รัน checks ทั้งหมด ตรวจผลการทำงานและ resulting state จริง พร้อมพิสูจน์ worst realistic case แดงแล้วแก้ที่ต้นเหตุ หยุดเมื่อแดง 3 รอบหรือความล้มเหลวเดิมซ้ำ 2 รอบติด
-4. **ตรวจ diff ของตัวเอง** `fetch origin` แล้วตรวจ diff เทียบกับ base branch ของ PR ว่าตรง goal อยู่ใน brief และมี test จริง (ไม่ผ่านนับเป็นรอบแดง) เฉพาะ comment และ suppression ที่เพิ่มหรือแตะใน diff: ไม่มี comment เล่าโค้ด, ไม่มี suppression ที่ซ่อนปัญหา correctness/safety และห้ามลบคำเตือนที่ไม่เข้าใจ
+3. **Sync และตรวจของจริง** ก่อนเช็กรอบสุดท้ายให้ `fetch origin` และ `merge` `origin/<base>` (โดย `<base>` คือ base ที่ brief ระบุ หรือ default branch ของ repo; ห้าม rebase; non-trivial conflict ให้ `git merge --abort` แล้ว stop) รัน checks ทั้งหมด ตรวจผลการทำงานและ resulting state จริง พร้อมพิสูจน์ worst realistic case แดงแล้วแก้ที่ต้นเหตุ หยุดเมื่อแดง 3 รอบหรือความล้มเหลวเดิมซ้ำ 2 รอบติด
+4. **ตรวจ diff ของตัวเอง** `fetch origin` แล้วตรวจ diff เทียบกับ `origin/<base>` ว่าตรง goal อยู่ใน brief และมี test จริง (ไม่ผ่านนับเป็นรอบแดง) เฉพาะ comment และ suppression ที่เพิ่มหรือแตะใน diff: ไม่มี comment เล่าโค้ด, ไม่มี suppression ที่ซ่อนปัญหา correctness/safety และห้ามลบคำเตือนที่ไม่เข้าใจ
 5. **Commit, เปิด PR/MR และรายงาน** จบด้วย commit ที่เขียว (ยกเว้นตอน stop) และไม่รวมการเปลี่ยนแปลงอื่นที่มีอยู่ก่อนแล้วซึ่งไม่เกี่ยวกับงานในทุก commit ตั้งชื่อ PR/MR ตามกฎของ repo ถ้าไม่มีใช้ `type(scope): subject` เขียน PR/MR body ตาม template ของ repo ก่อน ถ้าไม่มีใช้ `Why`, `What changed`, `Verification` และเพิ่ม `Risk & rollback` สำหรับงานเสี่ยงสูง แนบหลักฐานจริงให้ตรงชนิดงาน ห้ามปลอมหรือใช้ของเก่า ระบุสิ่งที่ไม่ได้รัน หน้าจอที่มีหลายจุดเปลี่ยนให้ตีกรอบและใส่เลข `1..N` โดยไม่ให้ป้ายบังเนื้อหา สิ่งใดที่ควรแนบหลักฐานให้แนบหลักฐานที่วาดกำกับไว้เพื่อให้ review ง่ายขึ้น ไม่จำกัดแค่งาน UI (ใช้ `screen-draw` ถ้ามี หรือเครื่องมืออื่นใดก็ได้) ลงท้าย body ด้วย `Implemented by: <cli> (<model>, <effort>)` เว้นแต่เครื่องมือใส่ให้อยู่แล้ว (เว้นค่าที่อ่านไม่ได้ ห้ามเดา)
 
 ### การรีวิวด้วย `jt-review`

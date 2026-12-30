@@ -31,14 +31,14 @@ description: Run only when invoked with a coding brief and agreed plan — imple
 - Meet repo quality-gate rules upfront and test real behavior.
 
 ### 3. Sync & verify
-- Before final checks, fetch `origin` and merge the PR's base branch (the brief's base, else repo default; never rebase).
+- Before final checks, fetch `origin` and merge `origin/<base>` (where `<base>` is the brief's base, else repo default; never rebase).
 - On non-trivial merge conflict, run `git merge --abort` and stop.
 - Run all checks; verify real behavior and resulting state, not just passing tests or banners.
 - Prove the worst realistic case per repo rules (else pick and state on `Saw:`; if impossible, explain on `Not run:`).
 - On failure, fix root cause; stop after 3 red check rounds or the same failure twice in a row.
 
 ### 4. Self-review diff
-- Fetch `origin` and check your diff against the PR's base branch: on goal, in brief, real tests (any "no" returns to step 2 as a red round).
+- Fetch `origin` and check your diff against `origin/<base>`: on goal, in brief, real tests (any "no" returns to step 2 as a red round).
 - In diff-touched comments/suppressions only: no narrating comments, no suppressions hiding correctness/safety issues, never delete warnings you do not understand.
 
 ### 5. Commit, PR/MR & review
