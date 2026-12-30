@@ -1,72 +1,76 @@
 # jt
 
-skill ให้ agent รับ brief แล้วทำให้จบ: ตรวจของจริง แล้ว report 5 บรรทัด (`v0.1.1`)
+ชุด Agent Skill สองไฟล์สำหรับงานเขียนโค้ดและรีวิวแบบรัดกุม: [`skills/jt/SKILL.md`](skills/jt/SKILL.md) (ลงมือแก้ ตรวจของจริง เปิด PR/MR และรายงาน 5 บรรทัด) และ [`skills/jt-review/SKILL.md`](skills/jt-review/SKILL.md) (รีวิว PR/MR แบบ read-only)
 
-**jt** คือ Agent Skill ไฟล์เดียวที่ [`skills/jt/SKILL.md`](skills/jt/SKILL.md) ตามมาตรฐาน `SKILL.md`
-
-ส่ง brief มา มันทำงานบน work branch แล้วตรวจกับโปรแกรมที่รันจริง ในเครื่องหรือ dev เมื่อ test เขียว การที่คนเรียก `/jt` (จะมี card หรือไม่ก็ได้) หรือส่ง brief มา ถือเป็นอนุญาตให้ commit, push work branch และเปิด Draft PR/MR ถ้า brief หรือกฎของ repo นั้นห้าม push หรือห้ามเปิด PR/MR ให้จบที่ commit
-
-เปิดได้แค่ Draft ไม่ mark ready ไม่ merge คนวางแผนแล้วส่ง brief review เกิดบน Draft หลังเปิด โดยต้องทำด้วย vendor/model ที่ต่างจากตัวที่เขียนโค้ด ถ้ามี MUST-FIX jt แก้บน branch เดิมแล้ว push เข้า Draft เดิม การ merge เป็นของคน
+- **ลำดับความสำคัญเมื่อกฎขัดกัน:** `brief > กฎของ repo > jt`
+- **สิทธิ์ของ `jt`:** การเรียก `/jt` อนุญาตให้ commit บน work branch ได้ตามจำเป็น (รวม WIP 1 อันตอน stop) แต่ push และเปิด PR/MR ปกติ (ready) ได้เมื่อ checks ผ่านแล้วเท่านั้น เว้นแต่ brief หรือกฎของ repo ห้ามไว้ (ให้จบที่ commit) ถ้า repo บังคับ Draft ให้ทำตาม repo
+- **ขอบเขตความปลอดภัย:** ไม่ approve, ไม่เปิด auto-merge, ไม่ merge และไม่ deploy
+- **การรีวิว:** แยกทำด้วย `/jt-review` โดยอีก vendor (ถ้าไม่มี ใช้คนละ model ใน session แยก ห้าม self-review ใน session เดียวกัน) โพสต์ 1 comment ต่อรอบ (จำกัด 3 รอบ) comment ล่าสุดที่ระบุ `MUST-FIX: 0` บน commit ล่าสุดคือสัญญาณว่าผ่านรีวิวแล้ว ถ้าพบ MUST-FIX ให้แก้บน branch เดิม ผ่าน checks แล้ว push เข้า PR/MR เดิม โดย `jt` ยังทำงานได้แม้ไม่ได้ติดตั้ง `jt-review`
 
 ## ทำไม
 
-agent มักพลาดแบบเดิม ๆ `jt` กันด้วยกฎที่จับต้องได้:
-
-| agent พลาดแบบไหน | jt กันยังไง |
+| agent พลาดแบบไหน | jt / jt-review กันยังไง |
 | --- | --- |
-| อ้างว่า "tests pass" หรือเช็คแค่ happy-path | ต้องเห็นผลจริงและตรวจ resulting state จากโปรแกรมที่รันจริง พร้อมพิสูจน์ worst realistic case ตามกฎ test ของ repo นั้น (ถ้าไม่มีให้เลือกเองแล้วระบุใน `Saw:`) หรือบอกว่าทำไมรันไม่ได้ใน `Not run:` |
-| เขียนแล้วพังกฎ quality gate โดยคิดว่า gate ทีหลังจะจับได้ | ต้องอ่านกฎ quality gate ของ repo นั้นก่อนเขียน และเขียนให้ผ่านอยู่แล้ว เพราะ gate อาจรันหลัง merge |
-| ทำ test หรือ check ให้อ่อนลงเพื่อให้เขียว | ห้ามทำ test/check ให้อ่อน ถ้าเปลี่ยนค่าที่ test เดิมคาดไว้ ต้องบอกเหตุผลใน report |
-| ออกนอก brief ไป refactor หรือเก็บกวาด | จำกัดที่การเปลี่ยนเล็กที่สุดเรื่องเดียว สิ่งนอก brief ให้จดไว้ ไม่แก้ และไม่แก้ jt เองระหว่างทำงานโปรดักต์ |
-| วนแก้ไม่จบ หรือแผนทำไม่ได้ | stop หลังแดง 3 รอบ ความล้มเหลวเดิม 2 รอบติด non-trivial conflict, bug ที่ reproduce ไม่ได้ หรือแผนที่ทำไม่ได้ แล้ว commit WIP ไม่ reset (commit สุดท้ายตอนจบงานปกติต้องไม่แดง ยกเว้น WIP 1 อันตอน stop) |
-| report ลอย ๆ ("เสร็จแล้ว ดูดี") | บังคับ report 5 บรรทัด: goal, สิ่งที่เปลี่ยน, สิ่งที่เห็น, สิ่งที่ไม่ได้รัน, ตัวขวางและโน้ต |
-| เปิด PR แล้ว merge เอง | เมื่อ test เขียว push แล้วเปิดได้แค่ Draft ให้ vendor/model ที่ต่างจากตัวที่เขียนโค้ดมา review บน Draft นั้น เจอ MUST-FIX ก็แก้บน branch เดิมแล้ว push เข้า Draft เดิม ไม่ mark ready ไม่ merge |
+| อ้างว่า "tests pass" หรือเช็คแค่ happy-path | ตรวจพฤติกรรมจริงและ resulting state พร้อมพิสูจน์ worst realistic case ตามกฎของ repo (หรือระบุเหตุผลใน `Not run:`) |
+| ทำตามแผนที่เสี่ยง ผิดจุด หรือซับซ้อนเกินจำเป็น | แย้งแผนก่อนลงมือแก้แล้วเสนอทางเลือกในรายงาน ห้ามเปลี่ยนแผนเองเงียบ ๆ และไม่หยุดเพราะความชอบส่วนตัว |
+| แก้แค่ปลายเหตุหรือปล่อยจุดซ้ำทิ้งไว้ | แก้ที่ root cause และตรวจจุดซ้ำในโค้ด (ต้นเหตุหรือจุดซ้ำนอก brief จดใน `Blocked & out-of-brief:`) |
+| ทำ test/check ให้อ่อนลงเพื่อให้เขียว | ห้ามทำ test/check ให้อ่อน ถ้าเปลี่ยนค่าคาดหวังของ test เดิมต้องบอกเหตุผลใน `Did:` |
+| ออกนอก brief หรือเพิ่ม dependency เงียบ ๆ | เปลี่ยนให้น้อยที่สุดเรื่องเดียว ทำตาม pattern ของ repo และใช้ของเดิมก่อน ห้ามเพิ่ม dependency เว้นแต่ brief อนุมัติหรือระบุใน PR/MR |
+| วนแก้ไม่จบ หรือแผนทำไม่ได้ | stop หลังเช็กแดง 3 รอบ, ความล้มเหลวเดิม 2 รอบติด, non-trivial conflict, bug ที่ reproduce ไม่ได้ หรือแผนมีปัญหา แล้ว commit WIP โดยไม่ reset |
+| report ลอย ๆ ("เสร็จแล้ว ดูดี") | บังคับ report 5 บรรทัด: `Goal`, `Did`, `Saw`, `Not run`, `Blocked & out-of-brief` |
+| ปล่อย PR หลุด merge หรือรีวิวตัวเอง | ห้าม approve / auto-merge / merge; รีวิวแยกด้วย `jt-review` แบบ read-only ข้าม vendor/model โพสต์ 1 comment ต่อรอบ (จำกัด 3 รอบ) |
 
 ## ลำดับงาน
 
 ```mermaid
 flowchart TD
-    B["Brief"] --> S1["ขั้น 1: ทวน goal + work branch"]
-    S1 --> S2["ขั้น 2: อ่านโค้ด, คำสั่งตรวจ + กฎ quality gate"]
-    S2 --> BUG{"เป็น bug?"}
+    B["Brief"] --> S1["ขั้น 1: ทวน goal + work branch + อ่านโค้ด/กฎ gate"]
+    S1 --> BUG{"เป็น bug?"}
     BUG -->|"ใช่"| REPRO["Reproduce ความล้มเหลวก่อน"]
     REPRO -->|"ทำได้"| PLAN
     REPRO -->|"ทำไม่ได้"| STOP
-    BUG -->|"ไม่"| PLAN{"แผนทำได้?"}
-    PLAN -->|"ไม่"| STOP
-    PLAN -->|"ใช่"| S3["ขั้น 3: เปลี่ยนให้น้อยสุด + test จริง"]
-    S3 --> MERGE["ขั้น 4: commit, fetch + merge main/default branch ของ repo บน origin ครั้งเดียว"]
+    BUG -->|"ไม่"| PLAN{"แผนเหมาะสม?"}
+    PLAN -->|"ทำไม่ได้/เสี่ยง/ผิดจุด/มีทางง่ายกว่ามาก"| STOP
+    PLAN -->|"ใช่"| S2["ขั้น 2: แก้ให้น้อยสุด + root cause + test จริง"]
+    S2 --> MERGE["ขั้น 3: merge default branch ของ origin"]
     MERGE -->|"non-trivial conflict"| STOP
-    MERGE -->|"ผ่าน"| CHECK["ผ่านกฎ gate, รัน checks + พิสูจน์ worst-case"]
-    CHECK -->|"แดง"| CAP{"แดง 3 รอบ หรือความล้มเหลวเดิม 2 รอบติด?"}
+    MERGE -->|"ผ่าน"| CHECK["รัน checks + ตรวจของจริง + พิสูจน์ worst-case"]
+    CHECK -->|"แดง"| CAP{"แดง 3 รอบ หรือซ้ำ 2 รอบติด?"}
     CAP -->|"ใช่"| STOP
-    CAP -->|"ไม่"| FIX["หา root cause แล้วแก้ (ขั้น 3)"]
-    FIX --> CHECK
-    CHECK -->|"เขียว"| S5["ขั้น 5: อ่าน diff ของตัวเอง"]
-    S5 -->|"หลุดเป้า (นับเป็นรอบแดง)"| CAP
-    S5 -->|"ผ่าน"| S6["ขั้น 6: commit บน work branch"]
-    S6 --> GREEN["test เขียว"]
-    GREEN --> ALLOW{"brief หรือ repo ห้าม push / PR/MR?"}
+    CAP -->|"ไม่"| S2
+    CHECK -->|"เขียว"| S4["ขั้น 4: อ่าน diff + ตรวจ comment/suppression ใน diff"]
+    S4 -->|"หลุดเป้า (นับเป็นรอบแดง)"| CAP
+    S4 -->|"ผ่าน"| S5["ขั้น 5: commit เขียวบน work branch"]
+    S5 --> ALLOW{"brief หรือ repo ห้าม push / PR/MR?"}
     ALLOW -->|"ห้าม"| RPT["Report 5 บรรทัด"]
-    ALLOW -->|"ไม่ห้าม"| DRAFT["push + เปิด Draft PR/MR"]
-    DRAFT --> RPT
-    STOP["Stop: abort merge ถ้าค้าง, commit WIP, ห้ามลบหรือ reset"] --> RPT
+    ALLOW -->|"ไม่ห้าม"| PR["push + เปิด PR/MR ปกติ"]
+    PR --> RPT
+    PR -.->|"รีวิวแยก (read-only, สูงสุด 3 รอบ)"| REV["/jt-review โพสต์ 1 comment/รอบ"]
+    REV -.->|"MUST-FIX > 0"| FIX["แก้บน branch เดิม + ผ่าน checks + push"]
+    FIX -.-> REV
+    STOP["Stop: abort merge ถ้าค้าง, commit WIP, ไม่ทิ้งงาน"] --> RPT
 ```
 
-1. **ทวน goal** ในหนึ่งประโยค บอกว่า done เห็นได้ยังไง แล้วทำงานบน work branch ไม่ใช่ `main` ถ้า brief ไม่ได้ตั้งชื่อ branch ให้สร้างใหม่ แผนที่รอคำตอบคนมาก่อน `/jt` ถ้าเรียก `/jt` โดยไม่มี card จะทำแค่งานถัดไปที่ตกลงไว้แล้วอันเดียว บอกชื่อ branch ก่อนลงมือ และใช้ MR/PR branch ที่มีอยู่ ถ้า commit ลง `main` หรือ trunk โดยพลาด ให้ stop แล้ว report ห้าม reset หลัง context compaction ให้เช็ก branch, status และสิ่งที่ push แล้วจาก git ก่อนทำต่อ
-2. **อ่านโค้ดที่เกี่ยวข้อง คำสั่งตรวจ และกฎ quality gate** ก่อนเขียน ดู `AGENTS.md`, `README` หรือ `Makefile` ไม่มีก็ใช้ test/lint ของ repo นั้น แล้วบอกใน `Saw:` อ่านกฎ quality gate ของ repo นั้นเองก่อนเขียน ถ้าเป็น bug ให้ reproduce ก่อน ทำไม่ได้ก็ stop แผนใน brief ทำไม่ได้ก็ stop
-3. **เปลี่ยนให้น้อยที่สุด** เรื่องเดียว แล้ว test พฤติกรรมจริง
-4. **ตรวจของจริง** ถึงขั้นนี้ครั้งแรกเท่านั้น: commit งานก่อน แล้ว `git fetch origin` + merge main/default branch ของ repo บน `origin` รอบแก้ซ้ำไม่ทำอีก ถ้าเจอ non-trivial conflict ให้ `git merge --abort` แล้ว stop รัน checks ทั้งหมด และเขียนโค้ดให้ผ่านกฎ quality gate ของ repo นั้นอยู่แล้ว เพราะ gate อาจรันหลัง merge จึงไม่พึ่งให้ gate ทีหลังมาจับพลาด เห็นของจริงในเครื่องหรือ dev และตรวจ resulting state หลังลงมือทำ ไม่ใช่ดูแค่ success banner (แค่ "tests pass" อย่างเดียวไม่นับ) แล้วพิสูจน์ worst realistic case ตามกฎ test ของ repo นั้น — ถ้าไม่มีให้เลือกเองแล้วระบุใน `Saw:` — ไม่ใช่แค่ happy-path เป็นหน้าที่คนเขียน ไม่ใช่แค่ reviewer (ถ้ารันไม่ได้ให้ใส่ `Not run:` พร้อมเหตุผล) แดงแล้วหา root cause กลับไปขั้น 3 แดง 3 รอบ หรือความล้มเหลวเดิม 2 รอบติดกัน ให้ stop
-5. **อ่าน diff ของตัวเอง** (`git diff` เทียบกับ main/default branch ของ repo บน `origin`) ว่าตรง goal อยู่ใน brief และ test ของจริง ถ้าข้อไหนไม่ใช่ กลับขั้น 3 ซึ่งนับเป็นรอบแดง ล้าง comment และ suppression เฉพาะที่ diff เพิ่มหรือแตะ ลบ comment ที่เล่าว่าโค้ดทำอะไร เก็บเฉพาะที่พิสูจน์ได้ว่าเกี่ยวกับสิ่งที่เราเปลี่ยนไม่ได้ workaround ให้แก้ที่ root cause suppression ที่ซ่อนปัญหา correctness/safety ให้เอาออกแล้วแก้โค้ด constraint comment ที่ค้างให้จดใน `Blocked & out-of-brief:` รายงานจำนวน comment ที่ลบและที่เก็บไว้ใน `Did:`
-6. **Commit บน work branch แล้ว report** ไม่ปล่อย commit ที่ test ยังแดงเป็น commit สุดท้าย ยกเว้น WIP 1 อันตอน stop ถ้า commit ก่อน merge แดง ให้เพิ่ม commit เขียวตาม ห้าม reset เมื่อ test ของ `/jt` เขียว การที่คนเรียก `/jt` (จะมี card หรือไม่ก็ได้) หรือส่ง brief มา ถือเป็นอนุญาตให้ commit, push work branch และเปิด Draft PR/MR ถ้า brief หรือกฎของ repo นั้นห้าม push หรือห้ามเปิด PR/MR ให้ทำตามข้อห้ามนั้นแล้วจบที่ commit
+1. **ตรวจขอบเขตและแผน** ก่อนเขียนลง git ให้อ่าน branch, status และสิ่งที่ push แล้วจาก git ทวน goal 1 ประโยค, เกณฑ์จบ และ work branch (ไม่ใช่ `main`; ถ้าพลาด commit ลง `main` ให้ stop และ report) อ่านโค้ดที่เกี่ยวข้อง คำสั่งตรวจ และกฎ quality gate ของ repo ก่อนแก้ ถ้าเป็น bug ให้ reproduce ก่อน ถ้าแผนทำไม่ได้ เสี่ยง ผิดจุด หรือมีวิธีที่ง่ายกว่ามาก ให้หยุดก่อนแก้และเสนอทางเลือกในรายงาน (ห้ามเปลี่ยนแผนเงียบ ๆ)
+2. **ลงมือแก้** เปลี่ยนให้น้อยที่สุดเรื่องเดียวภายใน brief ทำตาม pattern เดิมและใช้ของที่มีอยู่ก่อน ไม่เพิ่ม dependency ใหม่เว้นแต่ brief อนุมัติหรือระบุไว้ใน PR/MR แก้ bug ที่ root cause และตรวจจุดซ้ำ (ส่วนนอก brief จดใน `Blocked & out-of-brief:`) เพิ่มความรอบคอบตามความเสี่ยงเท่านั้น (ไม่ลดลง) โดยงานเสี่ยงสูง (auth, ข้อมูล, public API, migration, backward compatibility) ต้องระบุผลกระทบและวิธีย้อนกลับ เขียนให้ผ่านกฎ quality gate และ test พฤติกรรมจริง
+3. **Sync และตรวจของจริง** ก่อนเช็กรอบสุดท้ายให้มี default branch ล่าสุดจาก `origin` ด้วย `merge` (ห้าม rebase + force-push; non-trivial conflict ให้ `git merge --abort` แล้ว stop) รัน checks ทั้งหมด ตรวจผลการทำงานและ resulting state จริง พร้อมพิสูจน์ worst realistic case แดงแล้วแก้ที่ต้นเหตุ หยุดเมื่อแดง 3 รอบหรือความล้มเหลวเดิมซ้ำ 2 รอบติด
+4. **ตรวจ diff ของตัวเอง** เทียบกับ default branch ของ `origin` ว่าตรง goal อยู่ใน brief และมี test จริง (ไม่ผ่านนับเป็นรอบแดง) เฉพาะ comment และ suppression ที่เพิ่มหรือแตะใน diff: ไม่มี comment เล่าโค้ด, ไม่มี suppression ที่ซ่อนปัญหา correctness/safety และห้ามลบคำเตือนที่ไม่เข้าใจ
+5. **Commit, เปิด PR/MR และรายงาน** จบด้วย commit ที่เขียว (WIP 1 อันใช้เฉพาะตอน stop) เขียน PR/MR body ตาม template ของ repo ก่อน ถ้าไม่มีใช้ `Why`, `What changed`, `Verification` และเพิ่ม `Risk & rollback` สำหรับงานเสี่ยงสูง แนบหลักฐานจริงให้ตรงชนิดงาน ห้ามปลอมหรือใช้ของเก่า ระบุสิ่งที่ไม่ได้รัน สิ่งใดที่ควรแนบหลักฐานให้แนบหลักฐานที่วาดกำกับไว้เพื่อให้ review ง่ายขึ้น ไม่จำกัดแค่งาน UI (ใช้ `screen-draw` ถ้ามี หรือเครื่องมืออื่นใดก็ได้) ลงท้าย body ด้วย `Implemented by: <cli> (<model>, <effort>)` เว้นแต่เครื่องมือใส่ให้อยู่แล้ว (เว้นค่าที่อ่านไม่ได้ ห้ามเดา)
 
-   Draft overview คือตัว PR/MR description title เป็น `type(scope): subject` body ไม่เกิน 40 บรรทัด หัวข้อ `##` เรียง `Why`, `What changed`, `Scope`, `Tradeoffs`, `Blast Radius`, `Verification` โดย `Why`, `What changed`, `Verification` บังคับ ที่เหลือไม่มีก็ตัด ใน `Verification` ใช้หลักฐานให้ตรงกับชนิดงาน: คำสั่งจริงพร้อมผล (real command output), ผล repro ตอน fail และตอน pass แบบคำต่อคำสำหรับ bug, ตัวเลข/metrics ก่อนและหลังสำหรับ perf, หรือวิดีโอ/screenshot ที่เห็นทั้งตอนทำและผลลัพธ์หลังทำสำหรับงาน UI หน้าจอที่มีหลายจุดเปลี่ยนให้ตีกรอบพร้อมเลข `1..N` และเช็กไม่ให้ป้ายบังเนื้อหา ห้ามปลอมแปลงหรือใช้ภาพเก่า บอกสิ่งที่ไม่ได้รัน และมี 1 บรรทัดเรื่อง reviewer CLI/vendor กับจำนวน MUST-FIX ที่เหลือ สิ่งใดที่ควรแนบหลักฐาน ให้แนบหลักฐานที่วาดกำกับไว้เพื่อให้ review ง่ายขึ้น ไม่จำกัดแค่งาน UI: ถ้ามี screen-draw ให้ใช้ screen-draw ถ้าไม่มีจะใช้เครื่องมือใดก็ได้
+### การรีวิวด้วย `jt-review`
 
-   review เกิดบน Draft หลังเปิด ถ้าเจอ MUST-FIX แก้บน branch เดิมแล้ว push เข้า Draft เดิม โดย Draft review ต้องทำด้วย vendor/model ที่ต่างจากตัวที่เขียนโค้ด ถ้า stop ระหว่างทางและ merge ค้าง ให้ `git merge --abort` ก่อน ไม่ใช่ reset แล้ว commit งานที่ยังไม่ commit เป็น WIP บน work branch ห้ามลบหรือ reset จากนั้นส่ง report 5 บรรทัด โดยใส่ตัวขวางที่ `Blocked & out-of-brief:`
+- อ่าน PR/MR diff ที่ commit ล่าสุดแบบ **read-only** เท่านั้น ห้ามแก้ไฟล์, commit, push, approve, เปิด auto-merge หรือ merge
+- ต้องเป็นอีก vendor จากผู้เขียน (ถ้าไม่มี ใช้คนละ model ใน session แยก ห้าม self-review ใน session เดียวกัน)
+- **MUST-FIX** ครอบคลุมเฉพาะ correctness, security, data loss, broken contract หรือขาด test สำคัญ ไม่รวม style nit
+- โพสต์ comment รอบละ 1 อันเสมอแม้ `MUST-FIX` เป็น `0` โดยบรรทัดแรกต้องเป็น:
+  `Review <n>/3: <cli> (<model>, <effort>) @ <sha> | MUST-FIX: <count>`
+  (เว้นค่า `<model>` หรือ `<effort>` ที่อ่านไม่ได้ ห้ามเดา) ตามด้วยรายการเลขข้อระบุ `file:line`, ปัญหา และวิธีแก้
+- จำกัด **3 รอบ** แล้วส่งคืนเจ้าของงาน (ตัวนับนี้แยกจากตัวนับเช็กแดง 3 รอบของ `jt`) รอบที่ 2–3 ตรวจทั้งว่า MUST-FIX เดิมถูกแก้จริงและตรวจส่วนที่เปลี่ยน ทุก commit ที่ push แก้ต้องผ่าน checks
+- หยุดก่อนครบ 3 รอบและส่งคืนเจ้าของงานถ้า MUST-FIX เดิมซ้ำ หรือผู้เขียนไม่เห็นด้วยกับ MUST-FIX (ผู้เขียนชี้แจงเหตุผลแล้วส่งคืน)
 
 ## ติดตั้ง
 
-clone ครั้งเดียว แล้ว symlink `skills/jt` เข้าโฟลเดอร์ skills ของ harness ไม่ต้องมี plugin manifest
+clone ครั้งเดียว แล้ว symlink ทั้ง `skills/jt` และ `skills/jt-review` เข้าโฟลเดอร์ skills ของ harness
 
 ```bash
 git clone https://github.com/thitinan147/jtek-skill.git ~/my-agent-skill/jtek-skill
@@ -74,19 +78,23 @@ git clone https://github.com/thitinan147/jtek-skill.git ~/my-agent-skill/jtek-sk
 
 | Harness | คำสั่ง |
 | --- | --- |
-| Claude Code | `mkdir -p ~/.claude/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.claude/skills/jt` |
-| Cursor | `mkdir -p ~/.cursor/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.cursor/skills/jt` |
-| Grok Build | `mkdir -p ~/.grok/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.grok/skills/jt` |
-| Antigravity (`agy` CLI, App, IDE) | `mkdir -p ~/.gemini/config/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.gemini/config/skills/jt` |
+| Claude Code | `mkdir -p ~/.claude/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.claude/skills/jt && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt-review ~/.claude/skills/jt-review` |
+| Cursor | `mkdir -p ~/.cursor/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.cursor/skills/jt && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt-review ~/.cursor/skills/jt-review` |
+| Grok Build | `mkdir -p ~/.grok/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.grok/skills/jt && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt-review ~/.grok/skills/jt-review` |
+| Antigravity (`agy` CLI, App, IDE) | `mkdir -p ~/.gemini/config/skills && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt ~/.gemini/config/skills/jt && ln -sfn ~/my-agent-skill/jtek-skill/skills/jt-review ~/.gemini/config/skills/jt-review` |
 
-- **ลิงก์เดียวพอสำหรับสาม harness:** ลิงก์เข้า `~/.claude/skills/jt` ครอบคลุม Claude Code, Cursor และ Grok Build เพราะ Cursor กับ Grok Build อ่าน `~/.claude/skills/` ด้วย Antigravity (`agy`) ต้องลิงก์เองที่ `~/.gemini/config/skills/jt`
-- **ทางเลือกต่อโปรเจกต์:** symlink เข้า `.agents/skills/jt` (Cursor, Grok Build และ Antigravity อ่าน) หรือ `.claude/skills/jt` ในโปรเจกต์ แทน home directory
+- **ลิงก์เดียวพอสำหรับสาม harness:** ลิงก์เข้า `~/.claude/skills/{jt,jt-review}` ครอบคลุม Claude Code, Cursor และ Grok Build ส่วน Antigravity (`agy`) ลิงก์ที่ `~/.gemini/config/skills/{jt,jt-review}`
+- **ทางเลือกต่อโปรเจกต์:** symlink เข้า `.agents/skills/{jt,jt-review}` หรือ `.claude/skills/{jt,jt-review}` ในโปรเจกต์แทน home directory
 - **อัปเดต:** รัน `git -C ~/my-agent-skill/jtek-skill pull` symlink จะหยิบของใหม่เอง
-- **ถอนการติดตั้ง:** ลบ symlink ที่สร้างไว้ (เช่น `rm ~/.claude/skills/jt ~/.gemini/config/skills/jt`) จะลบ `~/my-agent-skill/jtek-skill` ด้วยก็ได้
+- **ถอนการติดตั้ง:** ลบ symlink ที่สร้างไว้ (เช่น `rm ~/.claude/skills/jt ~/.claude/skills/jt-review ~/.gemini/config/skills/jt ~/.gemini/config/skills/jt-review`)
 
 ## วิธีใช้
 
-พิมพ์ `/jt` ตามด้วย brief หรือส่ง brief งานโค้ดมาตรง ๆ แล้วให้ agent เลือก `jt` จาก description jt เขียน report ตามภาษาของ brief label 5 ตัวคงเป็นภาษาอังกฤษ คำสั่ง path และผลลัพธ์คงรูปเดิม
+ทั้ง `jt` และ `jt-review` ทำงานเฉพาะเมื่อถูกเรียกใช้โดยตรง
+
+### เรียก `/jt`
+
+พิมพ์ `/jt` ตามด้วย brief ที่ตกลงแผนแล้ว `jt` เขียนรายงานตามภาษาของ brief โดยคง label 5 ตัวเป็นภาษาอังกฤษ และคงรูปคำสั่ง path กับผลลัพธ์เดิม
 
 **ตัวอย่าง brief:**
 
@@ -100,33 +108,51 @@ Work on branch feat/login-rate-limit.
 
 ```text
 - Goal: Limit POST /login to 5 requests/minute per IP and return HTTP 429 on excess requests.
-- Did: src/routes/login.ts, tests/login.rateLimit.test.ts (commit 3a9f1c2 on feat/login-rate-limit). Deleted 1 narrating comment; kept none.
+- Did: src/routes/login.ts, tests/login.rateLimit.test.ts (commit 3a9f1c2 on feat/login-rate-limit, PR #42).
 - Saw: `npm test` (42/42 pass), `npm run typecheck` (pass); sent 6 rapid curl calls with a max-length email payload to localhost:3000/login — calls 1-5 returned 401, call 6 returned 429 with Retry-After header.
-- Not run: UI width checks (API-only endpoint); multi-instance load test (in-memory store runs single-process locally).
-- Blocked & out-of-brief: None blocked. Noted: POST /register has no rate limit yet (left untouched). No open constraints.
+- Not run: Multi-instance load test (in-memory store runs single-process locally).
+- Blocked & out-of-brief: None blocked. Noted: POST /register has no rate limit yet (left untouched).
 ```
 
-`Did:` ใส่ไฟล์ + commit ถ้าเปลี่ยนค่าที่ test เดิมคาดไว้ให้บอกเหตุผล และใส่จำนวน comment ที่ลบกับ comment ที่เก็บไว้พร้อมเหตุผล `Blocked & out-of-brief:` ใส่สิ่งที่ขวาง สิ่งนอก brief และ constraint ที่ยังค้าง (พร้อมร่างหนึ่งบรรทัดว่าจะบังคับยังไง) กฎหรือบทเรียนใหม่ให้ชี้ที่ชัด: บังคับด้วยเครื่องได้ -> code/type/lint/test ใน repo (ไม่เขียน prose ซ้ำ); guardrail ops/นโยบายเฉพาะ repo ที่ encode ไม่ได้ -> ไฟล์คำสั่งที่ repo นั้นใช้อยู่แล้ว (`AGENTS.md` หรือ `CLAUDE.md`); workflow หรือ judgment ข้ามโปรเจกต์ -> จดให้ jt ที่ `Blocked & out-of-brief:` (ไม่แก้ jt ระหว่างงานโปรดักต์)
+การชี้ทางให้กฎหรือบทเรียนใหม่: บังคับด้วยเครื่องได้ -> code/type/lint/test ใน repo; นโยบายเฉพาะ repo ที่ encode ไม่ได้ -> ไฟล์คำสั่งที่ repo นั้นใช้อยู่แล้ว; workflow หรือ judgment ข้ามโปรเจกต์ -> จดให้ `jt` ใน `Blocked & out-of-brief:`
+
+### เรียก `/jt-review`
+
+เรียกใน session แยกด้วยอีก vendor (หรือคนละ model ถ้าไม่มีอีก vendor) โดยส่ง PR/MR ที่ต้องการรีวิวและรอบปัจจุบัน:
+
+```text
+/jt-review Review PR #42 in acme-api (round 1).
+```
+
+**ตัวอย่าง comment ที่ `jt-review` โพสต์:**
+
+```text
+Review 1/3: <cli> (<model>, <effort>) @ 3a9f1c2 | MUST-FIX: 1
+
+1. src/routes/login.ts:42 — Rate limiter keys on req.ip without handling missing IP behind proxy; fall back safely or validate proxy header config and add a regression test.
+```
 
 ## สิ่งที่ jt ไม่ทำ
 
-- **ไม่ทำ test หรือ check ให้อ่อนลง** เพื่อให้ผ่าน
-- **ไม่เปลี่ยนค่าที่ test เดิมคาดไว้** โดยไม่บอกเหตุผลใน `Did:`
+- **ไม่ทำ test หรือ check ให้อ่อนลง** และไม่เปลี่ยนค่าคาดหวังของ test เดิมโดยไม่บอกเหตุผลใน `Did:`
 - **ไม่แตะ `.env`, secrets หรือข้อมูล/ระบบ production**
-- **ไม่ merge เข้า `main`, ไม่ push ขึ้น `main`, ไม่ force-push**
-- **ไม่เปิด PR/MR ที่ไม่ใช่ Draft, ไม่ mark Draft เป็น ready, ไม่ merge PR/MR** ไม่ push หรือเปิด PR/MR เมื่อ brief หรือกฎของ repo ห้าม และ **ไม่ deploy**
-- **ไม่แก้นอก brief** สิ่งที่เจอนอก brief ให้จดไว้ ไม่ลงมือแก้
-- **ไม่วางแผนเอง** ส่ง brief มา แผนทำไม่ได้จะ stop แผนที่รอคำตอบคนมาก่อน `/jt`
-- **ไม่แก้ jt เองระหว่างทำงานโปรดักต์** จดใน `Blocked & out-of-brief:` แทน
-- **ไม่ review แทนคน** การอ่าน diff ของตัวเองจับแค่พลาดที่เห็นชัด review จริงเกิดบน Draft
+- **ไม่ใส่ secrets หรือข้อมูลส่วนตัว** ลงใน PR/MR, comment, หลักฐาน หรือภาพหน้าจอ
+- **ไม่ merge เข้า `main`, ไม่ push ขึ้น `main`, ไม่ force-push และไม่ reset ประวัติ git**
+- **ไม่ approve PR/MR, ไม่เปิด auto-merge, ไม่ merge PR/MR และไม่ deploy** (และไม่ push หรือเปิด PR/MR เมื่อ brief หรือกฎของ repo ห้าม)
+- **ไม่แก้นอก brief** สิ่งที่เจอนอก brief ให้จดไว้ใน `Blocked & out-of-brief:`
+- **ไม่วางแผนเองและไม่เปลี่ยนแผนเงียบ ๆ** แผนที่รอคำตอบคนมาก่อน `jt`; ถ้าแผนมีปัญหาให้หยุดแล้วเสนอทางเลือก
+- **ไม่แก้ `jt` เองระหว่างทำงานโปรดักต์** จดใน `Blocked & out-of-brief:` แทน
+- **ไม่ self-review ใน session เดียวกัน** และ `jt-review` เป็น read-only บนโค้ดเท่านั้น (ไม่แก้โค้ด, commit, push, approve, auto-merge หรือ merge)
 
 ## โครง repo
 
 ```text
 .
-├── skills/jt/SKILL.md   # Agent Skill jt (44 บรรทัด)
-├── README.md            # คู่มือนี้
-└── LICENSE              # สัญญาอนุญาต MIT
+├── skills/
+│   ├── jt/SKILL.md          # Agent Skill jt (83 บรรทัด, 861 คำ)
+│   └── jt-review/SKILL.md   # Agent Skill jt-review (31 บรรทัด, 346 คำ)
+├── README.md                # คู่มือนี้
+└── LICENSE                  # สัญญาอนุญาต MIT
 ```
 
 ## License

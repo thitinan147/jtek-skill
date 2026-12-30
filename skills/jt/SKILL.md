@@ -1,44 +1,83 @@
 ---
 name: jt
-description: Use when given a coding brief with an agreed plan — work on the work branch, verify for real, push and open a Draft PR/MR when green (unless the brief or repo rules forbid push or PR/MR), and report back in 5 lines. Does not plan on its own, mark PRs/MRs ready, or merge; stops when blocked instead of asking mid-way.
+description: Run only when invoked with a coding brief and agreed plan — implement on a work branch, verify real behavior, push and open a ready PR/MR when green (unless forbidden), and report in 5 lines. Never plans, approves, enables auto-merge, or merges; stops when blocked.
 ---
 
-# jt — Finish the coding task and report back
-1. Restate the task: goal in 1 sentence + what done looks like + work on the work branch, not main (brief names none -> create one)
-   - A plan waiting on a person's answer wins over /jt. /jt without a card does only the single agreed next job. State the branch before editing, and use the existing MR/PR branch. If a commit lands on main/trunk by mistake, stop and report, and never reset. After context compaction, re-check branch, status and what is already pushed from git before acting.
-2. Read related code + check commands from AGENTS.md / README / Makefile (none found -> use the repo's test/lint and say so on the `Saw:` line)
-   - Read that repo's own quality-gate rules before writing. If it's a bug, reproduce the failure first (can't reproduce -> stop). If the brief's plan is unworkable -> stop
-3. Make the smallest change, one topic only + test real behavior
-4. Check for real:
-   - First time only: commit work first, then git fetch origin + merge the repo's main/default branch on origin (not again on retry rounds; non-trivial conflict -> git merge --abort and stop). Run all checks, and write code that already meets that repo's quality-gate rules — a gate may only run after merge, so do not rely on a later gate to catch mistakes. See it for real locally/in dev and verify the resulting state, not just a success banner — "tests pass" alone does not count. Prove the worst realistic case per the repo's test rules — if none, choose and state it on `Saw:` — not just happy-path; this is a writer duty, not only a reviewer's (if impossible -> `Not run:` with the reason).
-   - Red -> find cause -> back to step 3; 3 red rounds or same failure 2 rounds in a row -> stop
-5. Read your own diff (git diff the repo's main/default branch on origin): on goal? inside the brief? real tests? — any "no" -> back to step 3 (counts as a red round)
-   - Comments and lint/TypeScript suppressions added/touched in the diff only (never sweep elsewhere): delete narrating comments; keep only when proven about unchangeable external API/library/spec behaviour (if ambiguous, delete); trace the symbol before keeping or killing "IMPORTANT"/"do not remove" comments. Workaround comments in the diff: land the smallest in-brief root-cause fix and remove the workaround (never bolt on a symptom guard); if root cause is out-of-brief, land the smallest in-scope fix and note the rest on `Blocked & out-of-brief:`.
-   - Suppressions added/touched in the diff that hide correctness or safety problems: remove and fix the code. Constraint comments in the diff ("do not remove", "do not change wording", "talk to X before changing"): keep if proven unchangeable external API/library/spec behaviour; else encode as the cheapest in-scope type, runtime check, test or lint only if pre-approved in the brief or by the person (never ask mid-way) and delete the comment, otherwise delete it and list the constraint + one-line enforcement sketch on `Blocked & out-of-brief:`. Report comment cleanup in the existing 5-line report: deleted comment count and kept comments + why on `Did:`, and any open constraints on `Blocked & out-of-brief:`.
-6. Commit on the work branch and report
-   - Do not leave a red (failing) commit as the finished commit, except one WIP commit when stopping. If the step 4 pre-merge commit is red, add a green follow-up commit; never reset. Once /jt tests are green: the person invoking /jt (with or without a card) or sending a brief counts as permission to commit, push the work branch and open a Draft PR/MR; if the brief or that repo's rules forbid push or opening a PR/MR, follow that prohibition and stop at the commit.
-   - Draft overview (= the PR/MR description: GitLab MR Overview tab / GitHub PR body — not a status page, artifact, or wiki): Title is `type(scope): subject` (naming a real symbol when one carries the change). Body is a one-minute briefing under 40 lines with `##` headings in this order: `Why`, `What changed`, `Scope`, `Tradeoffs` (only rejected alternatives a reviewer would otherwise ask about), `Blast Radius`, `Verification` — `Why`, `What changed` and `Verification` are required; drop the others when empty.
-   - Verification matches the change: real command output, verbatim fail/pass repro for bugs, before/after metrics for perf, or video/screenshots showing action and resulting state for UI. Multi-change screens: box and number `1..N`, check labels don't cover content; never fake or reuse old screenshots. State plainly what was not run, plus one line for the reviewer CLI/vendor and remaining MUST-FIX count. For anything that should include evidence, attach annotated evidence to make review easier, not only for UI: use screen-draw if available, otherwise any tool. Review happens on the Draft after it is opened. If review finds MUST-FIX items, fix them on the same branch and push to the same Draft. Draft review must be done by a vendor/model different from the one that wrote the code.
+# jt — Finish a coding task and report back
+
+## Rules & Authority
+- Priority on conflict: brief > repo rules > jt.
+- Invoking jt permits work-branch commits as needed, including one WIP commit on stop.
+- Push and open a normal (ready) PR/MR only after checks pass, unless brief or repo forbids it (stop at the commit).
+- Follow repos requiring Draft PRs/MRs.
+- A plan awaiting a person's answer wins over jt; do only the agreed job.
+- Read git branch, status, and pushed state before writing to git.
+
+## Workflow
+
+### 1. Scope & plan
+- State the 1-sentence goal, done criteria, and work branch before editing.
+- Work on a work branch, not main (use existing PR/MR branch, or create one).
+- Stop and report if a commit lands on main.
+- Read related code, check commands (else use repo test/lint; note on `Saw:`), and quality-gate rules first.
+- Reproduce bugs first; stop if unreproducible.
+- Push back on the plan: if unworkable, risky, wrong target, or a much simpler way exists, stop before editing and propose it in the report (never switch silently; never stop over preference).
+
+### 2. Implement
+- Make the smallest in-brief change for one topic only.
+- Follow repo patterns and reuse first; add no new dependency unless brief-approved or stated in the PR/MR.
+- Fix bugs at root cause and check elsewhere; note out-of-brief causes or repeats on `Blocked & out-of-brief:`.
+- Scale care up with risk only (never down): high-risk changes (auth, data, public API, migrations, backward compatibility) state impact and rollback.
+- Meet repo quality-gate rules upfront and test real behavior.
+
+### 3. Sync & verify
+- Before final checks, merge `origin`'s latest default branch (never rebase + force-push).
+- On non-trivial merge conflict, run `git merge --abort` and stop.
+- Run all checks; verify real behavior and resulting state, not just passing tests or banners.
+- Prove the worst realistic case per repo rules (else pick and state on `Saw:`; if impossible, explain on `Not run:`).
+- On failure, fix root cause; stop after 3 red check rounds or the same failure twice in a row.
+
+### 4. Self-review diff
+- Check your diff against `origin`'s default branch: on goal, in brief, real tests (any "no" returns to step 2 as a red round).
+- In diff-touched comments/suppressions only: no narrating comments, no suppressions hiding correctness/safety issues, never delete warnings you do not understand.
+
+### 5. Commit, PR/MR & review
+- End with a green commit (one WIP commit allowed only on stop).
+- Use the repo PR/MR template first; else `Why`, `What changed`, `Verification`, plus `Risk & rollback` for high-risk changes.
+- Match evidence to the change, state what was not run, and never fake or reuse old evidence.
+- For anything that should include evidence, attach annotated evidence to make review easier, not only for UI: use screen-draw if available, otherwise any tool.
+- End PR/MR body with `Implemented by: <cli> (<model>, <effort>)` unless the tool adds attribution; omit unreadable model or effort, never guess.
+- Review runs separately via `jt-review` by another vendor (else different model in a separate session; never self-review in the same session); jt works without `jt-review`.
+- Latest review comment (`MUST-FIX: 0` on latest commit) signals review passed.
+- Fix MUST-FIX items on the same branch, pass checks, and push to the same PR/MR; if you disagree, state why and hand back.
 
 ## Never
-- Loosen tests or checks
-- Change an existing test's expected values without the reason on the `Did:` line
-- Touch .env / secrets / production data or systems
-- Merge into main, push to main, force-push
-- Open a non-Draft PR/MR, mark a Draft ready, merge a PR/MR, push or open a PR/MR when the brief or repo rules forbid it, or deploy
-- Change anything outside the brief (note it instead)
-- Edit jt itself during product work (note it under `Blocked & out-of-brief:` instead)
+- Loosen tests or checks.
+- Change existing test expectations without stating why on `Did:`.
+- Touch `.env`, secrets, or production data or systems.
+- Put secrets or personal data in PRs/MRs, comments, evidence, or screenshots.
+- Merge into main, push to main, force-push, or reset git history.
+- Approve a PR/MR, enable auto-merge, merge a PR/MR, or deploy.
+- Push or open a PR/MR when brief or repo rules forbid it.
+- Change anything outside the brief (note it instead).
+- Edit `jt` itself during product work (note it on `Blocked & out-of-brief:`).
 
 ## Stop
-On stop: if mid-merge, git merge --abort first (not a reset) -> commit any uncommitted work as WIP on the work branch (never delete or reset) -> send the 5-line report with the blocker on the `Blocked & out-of-brief:` line.
+- If mid-merge, run `git merge --abort`.
+- Commit uncommitted work as one WIP commit on the work branch without discarding changes.
+- Send the 5-line report with the blocker on `Blocked & out-of-brief:`.
 
 ## Report
-Write the report in the language of the brief (Thai brief -> Thai report, English brief -> English report). Keep the 5 labels in English exactly as below; commands, paths and output stay as-is. Use exactly these 5 lines, in order, one topic each (also when stopped):
+Write in the brief's language (keep the 5 English labels; commands, paths, and output stay as-is).
+Use exactly these 5 lines in order (also when stopped):
 
 - Goal: one sentence
-- Did: files + commit (+ any existing test expectation changed, with reason; comments deleted count, comments kept + why)
-- Saw: checks run + results + worst-case output seen in the running program
-- Not run: what (including non-applicable width checks), and why
-- Blocked & out-of-brief: what blocked + out-of-brief items noted + open constraints (with one-line enforcement sketch)
+- Did: files + commit (+ PR/MR link if opened; reason for any changed test expectation)
+- Saw: checks + results + worst-case real output
+- Not run: what and why
+- Blocked & out-of-brief: blockers + out-of-brief notes
 
-Route any new rule or lesson explicitly: mechanically enforceable -> code/type/lint/test in the repo (no duplicate prose); unencodable repo-specific ops/policy guardrail -> the instruction file the repo already uses (AGENTS.md or CLAUDE.md); cross-project workflow or judgment -> note for jt on Blocked & out-of-brief: (never edit jt during product work).
+## Rule routing
+- Mechanically enforceable -> repo code, types, lint, or tests.
+- Unencodable repo policy -> repo instruction file.
+- Cross-project workflow or judgment -> note for `jt` on `Blocked & out-of-brief:`.
