@@ -10,8 +10,7 @@ description: Use when given a coding brief with an agreed plan — work on the w
    - Read that repo's own quality-gate rules before writing. If it's a bug, reproduce the failure first (can't reproduce -> stop). If the brief's plan is unworkable -> stop
 3. Make the smallest change, one topic only + test real behavior
 4. Check for real:
-   - First time only: commit work first, then git fetch origin + merge the repo's main/default branch on origin (not again on retry rounds; non-trivial conflict -> git merge --abort and stop)
-   - Run all checks, and write code that already meets that repo's quality-gate rules — a gate may only run after merge, so do not rely on a later gate to catch mistakes. See it for real locally/in dev and verify the resulting state, not just a success banner — "tests pass" alone does not count. Prove the worst realistic case per the repo's test rules — if none, choose and state it on `Saw:` — not just happy-path; this is a writer duty, not only a reviewer's (if impossible -> `Not run:` with the reason).
+   - First time only: commit work first, then git fetch origin + merge the repo's main/default branch on origin (not again on retry rounds; non-trivial conflict -> git merge --abort and stop). Run all checks, and write code that already meets that repo's quality-gate rules — a gate may only run after merge, so do not rely on a later gate to catch mistakes. See it for real locally/in dev and verify the resulting state, not just a success banner — "tests pass" alone does not count. Prove the worst realistic case per the repo's test rules — if none, choose and state it on `Saw:` — not just happy-path; this is a writer duty, not only a reviewer's (if impossible -> `Not run:` with the reason).
    - Red -> find cause -> back to step 3; 3 red rounds or same failure 2 rounds in a row -> stop
 5. Read your own diff (git diff the repo's main/default branch on origin): on goal? inside the brief? real tests? — any "no" -> back to step 3 (counts as a red round)
    - Comments and lint/TypeScript suppressions added/touched in the diff only (never sweep elsewhere): delete narrating comments; keep only when proven about unchangeable external API/library/spec behaviour (if ambiguous, delete); trace the symbol before keeping or killing "IMPORTANT"/"do not remove" comments. Workaround comments in the diff: land the smallest in-brief root-cause fix and remove the workaround (never bolt on a symptom guard); if root cause is out-of-brief, land the smallest in-scope fix and note the rest on `Blocked & out-of-brief:`.
@@ -35,6 +34,7 @@ On stop: if mid-merge, git merge --abort first (not a reset) -> commit any uncom
 
 ## Report
 Write the report in the language of the brief (Thai brief -> Thai report, English brief -> English report). Keep the 5 labels in English exactly as below; commands, paths and output stay as-is. Use exactly these 5 lines, in order, one topic each (also when stopped):
+
 - Goal: one sentence
 - Did: files + commit (+ any existing test expectation changed, with reason; comments deleted count, comments kept + why)
 - Saw: checks run + results + worst-case output seen in the running program
