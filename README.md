@@ -149,8 +149,8 @@ Review 1/3: <cli> (<model>, <effort>) @ 3a9f1c2 | MUST-FIX: 1
 ```text
 .
 ├── skills/
-│   ├── jt/SKILL.md          # Agent Skill jt (87 บรรทัด, 928 คำ)
-│   └── jt-review/SKILL.md   # Agent Skill jt-review (32 บรรทัด, 366 คำ)
+│   ├── jt/SKILL.md          # Agent Skill jt (89 บรรทัด, 942 คำ)
+│   └── jt-review/SKILL.md   # Agent Skill jt-review (44 บรรทัด, 444 คำ)
 ├── README.md                # คู่มือนี้
 └── LICENSE                  # สัญญาอนุญาต MIT
 ```

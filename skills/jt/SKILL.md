@@ -76,10 +76,12 @@ Write in the brief's language (keep the 5 English labels; commands, paths, and o
 Use exactly these 5 lines in order (also when stopped):
 
 - Goal: one sentence
-- Did: files + commit (+ PR/MR link if opened; reason for any changed test expectation)
+- Did: files + commit (PR/MR link required whenever opened; reason for any changed test expectation)
 - Saw: checks + results + worst-case real output
 - Not run: what and why
 - Blocked & out-of-brief: blockers + out-of-brief notes
+
+These 5 lines are the final reply to the caller, with no other summary before or after.
 
 ## Rule routing
 - Mechanically enforceable -> repo code, types, lint, or tests.
