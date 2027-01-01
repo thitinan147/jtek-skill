@@ -30,3 +30,15 @@ description: Run only when explicitly invoked to review a PR/MR diff — read-on
 - Omit `<model>` or `<effort>` if it cannot be read; never guess.
 - Below the header, list each MUST-FIX as a numbered item with `file:line`, the problem, and the required fix.
 - When `MUST-FIX` is `0`, state briefly that no MUST-FIX issues remain so the latest comment signals review passed.
+- Optional `NIT:` list (max 3 non-blocking items; fix not required before merge; omit if none).
+
+## Reply
+After posting, reply to the caller with exactly 3 lines:
+
+```text
+Review <n>/3: <cli> (<model>, <effort>) @ <sha> | MUST-FIX: <count>
+Comment: <link to the comment>
+Next: merge ok | back to writer | back to owner
+```
+
+Pick one `Next`: `merge ok` (MUST-FIX 0); `back to writer` (MUST-FIX remains); `back to owner` (round cap, repeated MUST-FIX, or writer disagrees).
